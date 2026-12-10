@@ -1,26 +1,121 @@
+
 @import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fff8ef;
+  --foreground: #29231f;
+
+  --card: #ffffff;
+  --card-foreground: #29231f;
+
+  --popover: #ffffff;
+  --popover-foreground: #29231f;
+
+  --primary: #b83225;
+  --primary-foreground: #ffffff;
+
+  --secondary: #fce9dc;
+  --secondary-foreground: #29231f;
+
+  --muted: #f4ede5;
+  --muted-foreground: #766e66;
+
+  --accent: #f06a3c;
+  --accent-foreground: #ffffff;
+
+  --destructive: #dc2626;
+  --border: #eadfd4;
+  --input: #eadfd4;
+  --ring: #f06a3c;
+
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: #1c1917;
+  --foreground: #fff8ef;
+
+  --card: #29231f;
+  --card-foreground: #fff8ef;
+
+  --popover: #29231f;
+  --popover-foreground: #fff8ef;
+
+  --primary: #f06a3c;
+  --primary-foreground: #ffffff;
+
+  --secondary: #3a302a;
+  --secondary-foreground: #fff8ef;
+
+  --muted: #332b26;
+  --muted-foreground: #b7a99c;
+
+  --accent: #b83225;
+  --accent-foreground: #ffffff;
+
+  --destructive: #ef4444;
+  --border: #443a33;
+  --input: #443a33;
+  --ring: #f06a3c;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: #f06a3c;
+    color: #ffffff;
+  }
 }
