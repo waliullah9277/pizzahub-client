@@ -52,9 +52,6 @@ const Navbar = () => {
             >
               {link.name}
 
-              {isActive(link.href) && (
-                <span className="absolute -bottom-1 left-0 h-0.5 w-full rounded-full bg-accent" />
-              )}
             </Link>
           ))}
         </div>
