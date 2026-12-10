@@ -1,17 +1,11 @@
 import Link from "next/link";
-import {
-  Pizza,
-  Mail,
-  MapPin,
-  Phone,
-  ArrowRight,
-} from "lucide-react";
+import { Pizza, Mail, MapPin, Phone, ArrowRight } from "lucide-react";
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-border bg-white">
+    <footer className="border-t border-[#3A3037] bg-[#211920]">
       <div className="mx-auto max-w-7xl px-4 pb-8 pt-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand Information */}
@@ -21,12 +15,12 @@ const Footer = () => {
                 <Pizza size={25} />
               </div>
 
-              <span className="text-2xl font-extrabold tracking-tight text-foreground">
+              <span className="text-2xl font-extrabold tracking-tight text-white">
                 Pizza<span className="text-primary">Hub</span>.
               </span>
             </Link>
 
-            <p className="max-w-xs text-sm leading-7 text-muted-foreground">
+            <p className="max-w-xs text-sm leading-7 text-[#C5B9C0]">
               Discover your favorite pizzas from local restaurants. Fresh
               flavors, amazing deals, and delicious moments delivered right to
               your doorstep.
@@ -40,7 +34,7 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Visit Facebook"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-foreground transition-all duration-300 hover:-translate-y-1 hover:bg-[#1877F2] hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#1877F2]"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -59,7 +53,7 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Visit Instagram"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-foreground transition-all duration-300 hover:-translate-y-1 hover:bg-[#E4405F] hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#E4405F]"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -84,7 +78,7 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Visit X"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-foreground transition-all duration-300 hover:-translate-y-1 hover:bg-black hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white transition-all duration-300 hover:-translate-y-1 hover:bg-black"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -101,7 +95,7 @@ const Footer = () => {
 
           {/* Quick Links */}
           <div>
-            <h3 className="mb-5 text-base font-extrabold text-foreground">
+            <h3 className="mb-5 text-base font-extrabold text-white">
               Quick Links
             </h3>
 
@@ -109,7 +103,7 @@ const Footer = () => {
               <li>
                 <Link
                   href="/"
-                  className="text-sm text-muted-foreground transition-colors hover:text-primary"
+                  className="text-sm text-[#C5B9C0] transition-colors hover:text-[#FFB547]"
                 >
                   Home
                 </Link>
@@ -117,7 +111,7 @@ const Footer = () => {
               <li>
                 <Link
                   href="/menu"
-                  className="text-sm text-muted-foreground transition-colors hover:text-primary"
+                  className="text-sm text-[#C5B9C0] transition-colors hover:text-[#FFB547]"
                 >
                   Browse Menu
                 </Link>
@@ -125,7 +119,7 @@ const Footer = () => {
               <li>
                 <Link
                   href="/login"
-                  className="text-sm text-muted-foreground transition-colors hover:text-primary"
+                  className="text-sm text-[#C5B9C0] transition-colors hover:text-[#FFB547]"
                 >
                   Sign In
                 </Link>
@@ -133,7 +127,7 @@ const Footer = () => {
               <li>
                 <Link
                   href="/register"
-                  className="text-sm text-muted-foreground transition-colors hover:text-primary"
+                  className="text-sm text-[#C5B9C0] transition-colors hover:text-[#FFB547]"
                 >
                   Create Account
                 </Link>
@@ -143,23 +137,23 @@ const Footer = () => {
 
           {/* Customer Support */}
           <div>
-            <h3 className="mb-5 text-base font-extrabold text-foreground">
+            <h3 className="mb-5 text-base font-extrabold text-white">
               Customer Support
             </h3>
 
             <ul className="space-y-4">
-              <li className="flex items-start gap-3 text-sm text-muted-foreground">
-                <Mail size={18} className="mt-0.5 shrink-0 text-primary" />
+              <li className="flex items-start gap-3 text-sm text-[#C5B9C0]">
+                <Mail size={18} className="mt-0.5 shrink-0 text-[#FFB547]" />
                 <span>support@pizzahub.com</span>
               </li>
 
-              <li className="flex items-start gap-3 text-sm text-muted-foreground">
-                <Phone size={18} className="mt-0.5 shrink-0 text-primary" />
+              <li className="flex items-start gap-3 text-sm text-[#C5B9C0]">
+                <Phone size={18} className="mt-0.5 shrink-0 text-[#FFB547]" />
                 <span>+880 1765-883690</span>
               </li>
 
-              <li className="flex items-start gap-3 text-sm text-muted-foreground">
-                <MapPin size={18} className="mt-0.5 shrink-0 text-primary" />
+              <li className="flex items-start gap-3 text-sm text-[#C5B9C0]">
+                <MapPin size={18} className="mt-0.5 shrink-0 text-[#FFB547]" />
                 <span>Dhaka, Bangladesh</span>
               </li>
             </ul>
@@ -167,11 +161,11 @@ const Footer = () => {
 
           {/* Explore Menu */}
           <div>
-            <h3 className="mb-5 text-base font-extrabold text-foreground">
+            <h3 className="mb-5 text-base font-extrabold text-white">
               Hungry for More?
             </h3>
 
-            <p className="mb-5 text-sm leading-7 text-muted-foreground">
+            <p className="mb-5 text-sm leading-7 text-[#C5B9C0]">
               Explore our delicious menu and discover your next favorite pizza.
             </p>
 
@@ -189,12 +183,12 @@ const Footer = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-7 text-center sm:flex-row sm:text-left">
-          <p className="text-sm text-muted-foreground">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#3A3037] pt-7 text-center sm:flex-row sm:text-left">
+          <p className="text-sm text-[#C5B9C0]">
             © {currentYear} PizzaHub. All rights reserved.
           </p>
 
-          <p className="text-xs font-medium text-muted-foreground">
+          <p className="text-xs font-medium text-[#C5B9C0]">
             Made with <span className="text-primary">♥</span> for pizza lovers.
           </p>
         </div>
