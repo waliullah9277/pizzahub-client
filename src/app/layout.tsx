@@ -3,6 +3,7 @@ import { DM_Serif_Display, Manrope } from "next/font/google";
 import Navbar from "@/components/shared/navbar";
 import "./globals.css";
 import Footer from "@/components/shared/footer";
+import { Toaster } from "sonner";
 
 const dmSerif = DM_Serif_Display({
   variable: "--font-heading",
@@ -34,7 +35,8 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col">
         <Navbar />
         <main className="flex-1">{children}</main>
-        <Footer/>
+        <Footer />
+        <Toaster position="top-right" richColors closeButton duration={3000} />
       </body>
     </html>
   );

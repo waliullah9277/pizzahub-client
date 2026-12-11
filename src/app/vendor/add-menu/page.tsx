@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
 
+import { toast } from "sonner";
+import { uploadMenuImage, createMenuItem } from "@/services/menu.service";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const categories = [
@@ -77,42 +80,17 @@ export default function AddMenuPage() {
       }
 
       // Upload image to ImgBB
-      const imageFormData = new FormData();
-      imageFormData.append("image", image);
-
-      const uploadResponse = await fetch(`${API_URL}/menu/upload-image`, {
-        method: "POST",
-        credentials: "include",
-        body: imageFormData,
-      });
-
-      const uploadResult = await uploadResponse.json();
-
-      if (!uploadResponse.ok || !uploadResult.success) {
-        throw new Error(uploadResult.message || "Image upload failed.");
-      }
+      const imageUrl = await uploadMenuImage(image);
 
       // Save pizza information
-      const menuResponse = await fetch(`${API_URL}/menu`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...formData,
-          price: Number(formData.price),
-          images: [uploadResult.imageUrl],
-        }),
+      const menuResult = await createMenuItem({
+        ...formData,
+        price: Number(formData.price),
+        images: [imageUrl],
       });
 
-      const menuResult = await menuResponse.json();
-
-      if (!menuResponse.ok || !menuResult.success) {
-        throw new Error(menuResult.message || "Failed to add pizza.");
-      }
-
       setMessage(menuResult.message);
+      toast.success(menuResult.message);
 
       setFormData({
         itemName: "",
@@ -129,7 +107,11 @@ export default function AddMenuPage() {
         router.push("/vendor/dashboard");
       }, 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      const errorMessage =
+        err instanceof Error ? err.message : "Something went wrong.";
+
+      setError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }

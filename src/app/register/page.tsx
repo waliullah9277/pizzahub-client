@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { User, Store, Eye, EyeOff, Upload } from "lucide-react";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+import { uploadMenuImage } from "@/services/menu.service";
 
 const RegisterPage = () => {
   const router = useRouter();
@@ -72,21 +71,7 @@ const RegisterPage = () => {
 
       // Upload profile image
       if (image) {
-        const formData = new FormData();
-        formData.append("image", image);
-
-        const uploadResponse = await fetch(`${API_URL}/menu/upload-image`, {
-          method: "POST",
-          body: formData,
-        });
-
-        const uploadResult = await uploadResponse.json();
-
-        if (!uploadResponse.ok || !uploadResult.success) {
-          throw new Error("Profile image upload failed.");
-        }
-
-        imageUrl = uploadResult.imageUrl;
+        imageUrl = await uploadMenuImage(image);
       }
 
       // Create account
@@ -96,7 +81,7 @@ const RegisterPage = () => {
         password,
         image: imageUrl || undefined,
         role,
-        ...(role === "vendor" ? { businessName: businessName.trim() } : {}),
+        businessName: role === "vendor" ? businessName.trim() : "",
       });
 
       if (signupError) {

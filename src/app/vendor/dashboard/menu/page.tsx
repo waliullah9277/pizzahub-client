@@ -4,21 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Search, Loader2, Eye, Pencil, Trash2 } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
+import type { MenuItem } from "@/types/menu.types";
+import { getMyMenuItems } from "@/services/menu.service";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
-type MenuItem = {
-  _id: string;
-  itemName: string;
-  category: string;
-  description: string;
-  price: number;
-  location: string;
-  images: string[];
-  status: "pending" | "approved" | "rejected";
-  availability: "active" | "inactive";
-  createdAt: string;
-};
 
 export default function VendorMenuPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -30,14 +18,10 @@ export default function VendorMenuPage() {
   useEffect(() => {
     const fetchMenuItems = async () => {
       try {
-        const response = await fetch(`${API_URL}/menu/my-items`, {
-          credentials: "include",
-        });
+        const result = await getMyMenuItems();
 
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          throw new Error(result.message || "Failed to load menu items.");
+        if (!result.success) {
+          throw new Error("Failed to load menu items.");
         }
 
         setMenuItems(result.menuItems);
