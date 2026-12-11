@@ -141,3 +141,31 @@ export const getVendorOrders = async (): Promise<VendorOrdersResponse> => {
 
   return data;
 };
+
+
+interface UpdateOrderStatusResponse {
+  success: boolean;
+  message: string;
+}
+
+export const updateVendorOrderStatus = async (
+  orderId: string,
+  status: "accepted" | "rejected",
+): Promise<UpdateOrderStatusResponse> => {
+  const response = await fetch(`${API_URL}/vendor/orders/${orderId}/status`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify({ status }),
+  });
+
+  const data: UpdateOrderStatusResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to update order status.");
+  }
+
+  return data;
+};

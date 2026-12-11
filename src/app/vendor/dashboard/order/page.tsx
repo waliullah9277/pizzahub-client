@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
-import { getVendorOrders, type VendorOrder } from "@/services/order.service";
+import {
+  getVendorOrders,
+  updateVendorOrderStatus,
+  type VendorOrder,
+} from "@/services/order.service";
 import { toast } from "sonner";
 import {
   ShoppingBag,
@@ -25,6 +29,9 @@ const statusStyles = {
 export default function VendorOrdersPage() {
   const [orders, setOrders] = useState<VendorOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [processingOrderId, setProcessingOrderId] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -44,6 +51,33 @@ export default function VendorOrdersPage() {
 
     fetchOrders();
   }, []);
+
+  const handleOrderAction = async (
+    orderId: string,
+    status: "accepted" | "rejected",
+  ) => {
+    setProcessingOrderId(orderId);
+
+    try {
+      const response = await updateVendorOrderStatus(orderId, status);
+
+      setOrders((previousOrders) =>
+        previousOrders.map((order) =>
+          order._id === orderId ? { ...order, status } : order,
+        ),
+      );
+
+      toast.success(response.message);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update order status.",
+      );
+    } finally {
+      setProcessingOrderId(null);
+    }
+  };
 
   const stats = [
     {
@@ -151,7 +185,7 @@ export default function VendorOrdersPage() {
         ) : (
           <div className="overflow-hidden rounded-2xl border border-[#F0DDE4] bg-white shadow-sm">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1100px] text-left">
+              <table className="w-full min-w-[1250px] text-left">
                 <thead className="bg-[#FFF7F9]">
                   <tr className="border-b border-[#F0DDE4]">
                     <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-[#786B72]">
@@ -174,6 +208,9 @@ export default function VendorOrdersPage() {
                     </th>
                     <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-[#786B72]">
                       Order Date
+                    </th>
+                    <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-[#786B72]">
+                      Action
                     </th>
                   </tr>
                 </thead>
@@ -246,7 +283,7 @@ export default function VendorOrdersPage() {
                         </span>
                       </td>
 
-                      {/* Delivery */}
+                      {/* Delivery Details */}
                       <td className="px-5 py-4">
                         <div className="max-w-[190px]">
                           <p className="flex items-center gap-2 text-sm font-semibold text-[#292126]">
@@ -285,6 +322,45 @@ export default function VendorOrdersPage() {
                             "en-BD",
                           )}
                         </p>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-5 py-4">
+                        {order.status === "pending" ? (
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() =>
+                                handleOrderAction(order._id, "accepted")
+                              }
+                              disabled={processingOrderId === order._id}
+                              className="inline-flex items-center gap-1 rounded-lg bg-green-100 px-3 py-2 text-xs font-bold text-green-700 transition hover:bg-green-200 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <CheckCircle2 size={14} />
+                              {processingOrderId === order._id
+                                ? "Processing..."
+                                : "Accept"}
+                            </button>
+
+                            <button
+                              onClick={() =>
+                                handleOrderAction(order._id, "rejected")
+                              }
+                              disabled={processingOrderId === order._id}
+                              className="inline-flex items-center gap-1 rounded-lg bg-red-100 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-200 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <XCircle size={14} />
+                              Reject
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-xs font-semibold text-[#786B72]">
+                            {order.status === "accepted"
+                              ? "Order Accepted"
+                              : order.status === "rejected"
+                                ? "Order Rejected"
+                                : "No Action"}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}
