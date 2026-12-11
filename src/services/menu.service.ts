@@ -199,3 +199,81 @@ export const submitMenuRating = async (
 
   return data;
 };
+
+interface UpdateMenuResponse {
+  success: boolean;
+  message: string;
+}
+
+export const updateMenuItem = async (
+  id: string,
+  menuData: {
+    itemName: string;
+    category: string;
+    description: string;
+    price: number;
+    location: string;
+    images: string[];
+  },
+): Promise<UpdateMenuResponse> => {
+  const response = await fetch(`${API_URL}/menu/${id}`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(menuData),
+  });
+
+  const data: UpdateMenuResponse = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to update menu item.");
+  }
+
+  return data;
+};
+
+export const deleteMenuItem = async (
+  id: string,
+): Promise<UpdateMenuResponse> => {
+  const response = await fetch(`${API_URL}/menu/${id}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  const data: UpdateMenuResponse = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to delete menu item.");
+  }
+
+  return data;
+};
+
+interface UpdateAvailabilityResponse {
+  success: boolean;
+  message: string;
+}
+
+export const updateMenuAvailability = async (
+  id: string,
+  availability: "active" | "inactive",
+): Promise<UpdateAvailabilityResponse> => {
+  const response = await fetch(`${API_URL}/menu/${id}/availability`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ availability }),
+  });
+
+  const data: UpdateAvailabilityResponse = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to update availability.");
+  }
+
+  return data;
+};

@@ -5,8 +5,14 @@ import Link from "next/link";
 import { Plus, Search, Loader2, Eye, Pencil, Trash2 } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
 import type { MenuItem } from "@/types/menu.types";
-import { getMyMenuItems } from "@/services/menu.service";
-
+import {
+  getMyMenuItems,
+  updateMenuAvailability,
+  deleteMenuItem,
+} from "@/services/menu.service";
+import EditMenuModal from "@/components/menu/EditMenuModal";
+import DeleteMenuModal from "@/components/menu/DeleteMenuModal";
+import { toast } from "sonner";
 
 export default function VendorMenuPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -15,6 +21,15 @@ export default function VendorMenuPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const [updatingAvailabilityId, setUpdatingAvailabilityId] = useState<
+    string | null
+  >(null);
+
+  // Fetch Vendor Menu Items
   useEffect(() => {
     const fetchMenuItems = async () => {
       try {
@@ -35,6 +50,76 @@ export default function VendorMenuPage() {
     fetchMenuItems();
   }, []);
 
+  // Refresh Menu Items After Update
+  const handleMenuUpdated = async () => {
+    try {
+      const result = await getMyMenuItems();
+      setMenuItems(result.menuItems);
+    } catch {
+      toast.error("Failed to refresh menu items.");
+    }
+  };
+
+  // Delete Menu Item
+  const handleDeleteMenu = async () => {
+    if (!deletingItem) return;
+
+    setIsDeleting(true);
+
+    try {
+      await deleteMenuItem(deletingItem._id);
+
+      setMenuItems((previousItems) =>
+        previousItems.filter((item) => item._id !== deletingItem._id),
+      );
+
+      toast.success("Menu item deleted successfully.");
+      setDeletingItem(null);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to delete menu item.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Update Menu Item Availability
+  const handleAvailabilityChange = async (item: MenuItem) => {
+    if (item.status !== "approved") return;
+
+    const newAvailability =
+      item.availability === "active" ? "inactive" : "active";
+
+    try {
+      setUpdatingAvailabilityId(item._id);
+
+      await updateMenuAvailability(item._id, newAvailability);
+
+      setMenuItems((previousItems) =>
+        previousItems.map((menuItem) =>
+          menuItem._id === item._id
+            ? {
+                ...menuItem,
+                availability: newAvailability,
+              }
+            : menuItem,
+        ),
+      );
+
+      toast.success(`Menu item is now ${newAvailability}.`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update availability.",
+      );
+    } finally {
+      setUpdatingAvailabilityId(null);
+    }
+  };
+
+  // Search and Status Filter
   const filteredItems = menuItems.filter((item) => {
     const matchesSearch = item.itemName
       .toLowerCase()
@@ -45,9 +130,16 @@ export default function VendorMenuPage() {
     return matchesSearch && matchesStatus;
   });
 
+  // Approval Status Styles
   const statusStyle = (value: string) => {
-    if (value === "approved") return "bg-green-100 text-green-700";
-    if (value === "rejected") return "bg-red-100 text-red-700";
+    if (value === "approved") {
+      return "bg-green-100 text-green-700";
+    }
+
+    if (value === "rejected") {
+      return "bg-red-100 text-red-700";
+    }
+
     return "bg-amber-100 text-amber-700";
   };
 
@@ -64,6 +156,7 @@ export default function VendorMenuPage() {
             <h2 className="text-xl font-semibold text-foreground">
               Your Pizza Menu
             </h2>
+
             <p className="mt-1 text-sm text-muted-foreground">
               Total {menuItems.length} menu items
             </p>
@@ -85,6 +178,7 @@ export default function VendorMenuPage() {
               size={18}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
+
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -119,6 +213,7 @@ export default function VendorMenuPage() {
             <h3 className="font-semibold text-foreground">
               No menu items found
             </h3>
+
             <p className="mt-1 text-sm text-muted-foreground">
               {menuItems.length === 0
                 ? "Start by adding your first pizza."
@@ -153,10 +248,12 @@ export default function VendorMenuPage() {
                             alt={item.itemName}
                             className="h-12 w-12 rounded-lg object-cover"
                           />
+
                           <div>
                             <p className="font-medium text-foreground">
                               {item.itemName}
                             </p>
+
                             <p className="mt-1 text-xs text-muted-foreground">
                               {item.location}
                             </p>
@@ -183,11 +280,30 @@ export default function VendorMenuPage() {
                         </span>
                       </td>
 
-                      {/* Availability */}
+                      {/* Availability Toggle */}
                       <td className="px-5 py-4">
-                        <span className="text-sm capitalize text-foreground">
-                          {item.availability}
-                        </span>
+                        {item.status === "approved" ? (
+                          <button
+                            type="button"
+                            onClick={() => handleAvailabilityChange(item)}
+                            disabled={updatingAvailabilityId === item._id}
+                            className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                              item.availability === "active"
+                                ? "bg-green-100 text-green-700 hover:bg-green-200"
+                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                            }`}
+                          >
+                            {updatingAvailabilityId === item._id
+                              ? "Updating..."
+                              : item.availability === "active"
+                                ? "Active"
+                                : "Inactive"}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            Not Available
+                          </span>
+                        )}
                       </td>
 
                       {/* Date */}
@@ -209,6 +325,7 @@ export default function VendorMenuPage() {
                           <button
                             type="button"
                             title="Edit"
+                            onClick={() => setEditingItem(item)}
                             className="rounded-lg border border-border p-2 text-muted-foreground hover:text-primary"
                           >
                             <Pencil size={16} />
@@ -217,7 +334,8 @@ export default function VendorMenuPage() {
                           <button
                             type="button"
                             title="Delete"
-                            className="rounded-lg border border-border p-2 text-muted-foreground hover:text-red-500"
+                            onClick={() => setDeletingItem(item)}
+                            className="rounded-lg border border-border p-2 text-muted-foreground hover:border-destructive hover:text-destructive"
                           >
                             <Trash2 size={16} />
                           </button>
@@ -231,6 +349,25 @@ export default function VendorMenuPage() {
           </div>
         )}
       </div>
+
+      {/* Edit Menu Modal */}
+      {editingItem && (
+        <EditMenuModal
+          item={editingItem}
+          onClose={() => setEditingItem(null)}
+          onUpdated={handleMenuUpdated}
+        />
+      )}
+
+      {/* Delete Menu Modal */}
+      {deletingItem && (
+        <DeleteMenuModal
+          itemName={deletingItem.itemName}
+          onClose={() => setDeletingItem(null)}
+          onConfirm={handleDeleteMenu}
+          isDeleting={isDeleting}
+        />
+      )}
     </DashboardLayout>
   );
 }
