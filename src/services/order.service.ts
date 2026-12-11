@@ -1,0 +1,78 @@
+import { API_URL } from "@/lib/api";
+
+export interface CreateOrderData {
+  itemId: string;
+  deliveryDate: string;
+  deliveryAddress: string;
+  message: string;
+}
+
+interface CreateOrderResponse {
+  success: boolean;
+  message: string;
+  insertedId?: string;
+}
+
+export const createOrder = async (
+  orderData: CreateOrderData,
+): Promise<CreateOrderResponse> => {
+  const response = await fetch(`${API_URL}/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+    body: JSON.stringify(orderData),
+  });
+
+  const data: CreateOrderResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to place your order.");
+  }
+
+  return data;
+};
+
+
+
+export interface MyOrder {
+  _id: string;
+  itemId: string;
+  vendorId: string;
+  customerId: string;
+  deliveryDate: string;
+  deliveryAddress: string;
+  message: string;
+  status: "pending" | "accepted" | "rejected" | "cancelled";
+  createdAt: string;
+
+  menuItem: {
+    itemName: string;
+    images: string[];
+    price: number;
+    category: string;
+    location: string;
+    vendorName: string;
+  } | null;
+}
+
+interface MyOrdersResponse {
+  success: boolean;
+  orders: MyOrder[];
+}
+
+export const getMyOrders = async (): Promise<MyOrdersResponse> => {
+  const response = await fetch(`${API_URL}/orders/my-orders`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const data: MyOrdersResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error("Failed to retrieve your orders.");
+  }
+
+  return data;
+};

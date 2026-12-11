@@ -23,6 +23,8 @@ import {
   type CustomerReview,
 } from "@/services/menu.service";
 import type { MenuItem } from "@/types/menu.types";
+import OrderForm from "@/components/menu/order-form";
+import { createOrder } from "@/services/order.service";
 
 const emptyRatingSummary: RatingSummary = {
   averageRating: 0,
@@ -55,6 +57,9 @@ export default function MenuDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [ratingLoading, setRatingLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
+  const [isOrderSubmitting, setIsOrderSubmitting] = useState(false);
 
   const isCustomer = session?.user?.role === "customer";
 
@@ -159,6 +164,45 @@ export default function MenuDetailsPage() {
       );
     } finally {
       setRatingLoading(false);
+    }
+  };
+
+
+  const handleOrderSubmit = async (orderData: {
+    deliveryDate: string;
+    deliveryAddress: string;
+    message: string;
+  }) => {
+    if (!session || session.user.role !== "customer") {
+      toast.error("Only customers can place orders.");
+      return;
+    }
+
+    if (!menuItem?._id) {
+      toast.error("Pizza information is unavailable.");
+      return;
+    }
+
+    try {
+      setIsOrderSubmitting(true);
+
+      const response = await createOrder({
+        itemId: String(menuItem._id),
+        deliveryDate: orderData.deliveryDate,
+        deliveryAddress: orderData.deliveryAddress,
+        message: orderData.message,
+      });
+
+      toast.success(response.message);
+
+      setIsOrderFormOpen(false);
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to place your order.";
+
+      toast.error(errorMessage);
+    } finally {
+      setIsOrderSubmitting(false);
     }
   };
 
@@ -306,13 +350,31 @@ export default function MenuDetailsPage() {
             <button
               type="button"
               onClick={() => {
-                toast.info("Order functionality is coming next.");
+                if (!session) {
+                  toast.info("Please login as a customer to place an order.");
+                  return;
+                }
+
+                if (session.user.role !== "customer") {
+                  toast.info("Only customers can place orders.");
+                  return;
+                }
+
+                setIsOrderFormOpen(true);
               }}
               className="mt-8 w-full rounded-xl bg-primary px-6 py-4 font-bold text-white transition hover:opacity-90"
             >
               Order Now
             </button>
           </div>
+
+          <OrderForm
+            isOpen={isOrderFormOpen}
+            onClose={() => setIsOrderFormOpen(false)}
+            itemName={menuItem.itemName}
+            isSubmitting={isOrderSubmitting}
+            onSubmit={handleOrderSubmit}
+          />
         </section>
 
         {/* Rating and Reviews Section */}

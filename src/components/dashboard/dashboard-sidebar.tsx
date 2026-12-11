@@ -32,7 +32,7 @@ const sidebarMenus = {
     },
     {
       label: "My Orders",
-      href: "/customer/dashboard/orders",
+      href: "/customer/dashboard/my-orders",
       icon: ShoppingBag,
     },
     {
