@@ -34,8 +34,6 @@ export const createOrder = async (
   return data;
 };
 
-
-
 export interface MyOrder {
   _id: string;
   itemId: string;
@@ -72,6 +70,28 @@ export const getMyOrders = async (): Promise<MyOrdersResponse> => {
 
   if (!response.ok) {
     throw new Error("Failed to retrieve your orders.");
+  }
+
+  return data;
+};
+
+interface CancelOrderResponse {
+  success: boolean;
+  message: string;
+}
+
+export const cancelOrder = async (
+  orderId: string,
+): Promise<CancelOrderResponse> => {
+  const response = await fetch(`${API_URL}/orders/${orderId}/cancel`, {
+    method: "PATCH",
+    credentials: "include",
+  });
+
+  const data: CancelOrderResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to cancel your order.");
   }
 
   return data;

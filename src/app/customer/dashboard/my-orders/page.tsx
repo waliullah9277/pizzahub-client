@@ -4,7 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
-import { getMyOrders, type MyOrder } from "@/services/order.service";
+import {
+  getMyOrders,
+  cancelOrder,
+  type MyOrder,
+} from "@/services/order.service";
 import { toast } from "sonner";
 import {
   ShoppingBag,
@@ -12,6 +16,7 @@ import {
   MapPin,
   Filter,
   ArrowLeft,
+  XCircle,
 } from "lucide-react";
 
 const filters = [
@@ -35,6 +40,9 @@ export default function MyOrdersPage() {
   const [orders, setOrders] = useState<MyOrder[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<OrderFilter>("all");
   const [loading, setLoading] = useState(true);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -58,6 +66,28 @@ export default function MyOrdersPage() {
 
     return orders.filter((order) => order.status === selectedFilter);
   }, [orders, selectedFilter]);
+
+  const handleCancelOrder = async (orderId: string) => {
+    try {
+      setCancellingOrderId(orderId);
+
+      const response = await cancelOrder(orderId);
+
+      setOrders((previousOrders) =>
+        previousOrders.map((order) =>
+          order._id === orderId ? { ...order, status: "cancelled" } : order,
+        ),
+      );
+
+      toast.success(response.message);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to cancel your order.",
+      );
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
 
   return (
     <DashboardLayout
@@ -207,19 +237,33 @@ export default function MyOrdersPage() {
               </div>
 
               {/* Order Footer */}
-              <div className="flex items-center justify-between gap-3 border-t border-[#F0DDE4] bg-[#FFF7F9] px-5 py-4">
+              <div className="flex flex-col gap-4 border-t border-[#F0DDE4] bg-[#FFF7F9] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-xs text-[#786B72]">Order Total</p>
 
                   <p className="mt-1 text-xl font-extrabold text-[#D70F64]">
                     {order.menuItem ? `৳${order.menuItem.price}` : "—"}
                   </p>
+
+                  <p className="mt-1 text-xs text-[#786B72]">
+                    Ordered:{" "}
+                    {new Date(order.createdAt).toLocaleDateString("en-BD")}
+                  </p>
                 </div>
 
-                <p className="text-xs text-[#786B72]">
-                  Ordered:{" "}
-                  {new Date(order.createdAt).toLocaleDateString("en-BD")}
-                </p>
+                {order.status === "pending" && (
+                  <button
+                    type="button"
+                    onClick={() => handleCancelOrder(order._id)}
+                    disabled={cancellingOrderId === order._id}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <XCircle size={16} />
+                    {cancellingOrderId === order._id
+                      ? "Cancelling..."
+                      : "Cancel Order"}
+                  </button>
+                )}
               </div>
             </div>
           ))
