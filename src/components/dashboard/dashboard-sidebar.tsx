@@ -60,7 +60,7 @@ const sidebarMenus = {
     },
     {
       label: "Customer Orders",
-      href: "/vendor/dashboard/orders",
+      href: "/vendor/dashboard/order",
       icon: ClipboardList,
     },
     {

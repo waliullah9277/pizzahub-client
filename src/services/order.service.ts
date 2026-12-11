@@ -96,3 +96,48 @@ export const cancelOrder = async (
 
   return data;
 };
+
+export interface VendorOrder {
+  _id: string;
+  itemId: string;
+  vendorId: string;
+  customerId: string;
+  deliveryDate: string;
+  deliveryAddress: string;
+  message: string;
+  status: "pending" | "accepted" | "rejected" | "cancelled";
+  createdAt: string;
+
+  menuItem: {
+    itemName: string;
+    images: string[];
+    price: number;
+    category: string;
+  } | null;
+
+  customer: {
+    name: string;
+    email: string;
+    image?: string;
+  } | null;
+}
+
+interface VendorOrdersResponse {
+  success: boolean;
+  orders: VendorOrder[];
+}
+
+export const getVendorOrders = async (): Promise<VendorOrdersResponse> => {
+  const response = await fetch(`${API_URL}/vendor/orders`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const data: VendorOrdersResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error("Failed to retrieve vendor orders.");
+  }
+
+  return data;
+};

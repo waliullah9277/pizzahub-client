@@ -144,7 +144,7 @@ export default function VendorDashboardPage() {
           </div>
 
           <Link
-            href="/vendor/dashboard/orders"
+            href="/vendor/dashboard/order"
             className="inline-flex items-center gap-2 text-sm font-semibold text-[#D70F64] hover:underline"
           >
             View All <ArrowRight size={16} />
