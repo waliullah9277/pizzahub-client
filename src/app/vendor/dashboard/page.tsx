@@ -1,4 +1,14 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
+import {
+  getVendorDashboardStats,
+  type VendorDashboardResponse,
+} from "@/services/order.service";
+import { toast } from "sonner";
 import {
   UtensilsCrossed,
   ShoppingBag,
@@ -6,72 +16,73 @@ import {
   Crown,
   Plus,
   ArrowRight,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
-import Link from "next/link";
 
-const stats = [
-  {
-    title: "Total Menu Items",
-    value: "08",
-    icon: UtensilsCrossed,
-    color: "bg-pink-100 text-pink-600",
-  },
-  {
-    title: "Total Orders",
-    value: "24",
-    icon: ShoppingBag,
-    color: "bg-blue-100 text-blue-600",
-  },
-  {
-    title: "Pending Orders",
-    value: "05",
-    icon: Clock,
-    color: "bg-amber-100 text-amber-600",
-  },
-  {
-    title: "Subscription Plan",
-    value: "Free",
-    icon: Crown,
-    color: "bg-purple-100 text-purple-600",
-  },
-];
-
-const recentOrders = [
-  {
-    id: "PH-2001",
-    customer: "Rahim Ahmed",
-    item: "Pepperoni Feast",
-    price: 650,
-    status: "Pending",
-  },
-  {
-    id: "PH-2002",
-    customer: "Nusrat Jahan",
-    item: "Margherita Classic",
-    price: 450,
-    status: "Accepted",
-  },
-  {
-    id: "PH-2003",
-    customer: "Sakib Hasan",
-    item: "BBQ Chicken",
-    price: 690,
-    status: "Pending",
-  },
-];
-
-function getStatusStyle(status: string) {
-  switch (status) {
-    case "Accepted":
-      return "bg-green-100 text-green-700";
-    case "Rejected":
-      return "bg-red-100 text-red-700";
-    default:
-      return "bg-amber-100 text-amber-700";
-  }
-}
+const statusStyles: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-700",
+  accepted: "bg-green-100 text-green-700",
+  rejected: "bg-red-100 text-red-700",
+  cancelled: "bg-gray-100 text-gray-600",
+};
 
 export default function VendorDashboardPage() {
+  const [dashboardData, setDashboardData] =
+    useState<VendorDashboardResponse | null>(null);
+
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const response = await getVendorDashboardStats();
+        setDashboardData(response);
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to load dashboard data.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  const stats = [
+    {
+      title: "Total Menu Items",
+      value: dashboardData?.stats.totalMenuItems ?? 0,
+      icon: UtensilsCrossed,
+      color: "bg-pink-100 text-pink-600",
+    },
+    {
+      title: "Active Menu Items",
+      value: dashboardData?.stats.activeMenuItems ?? 0,
+      icon: CheckCircle2,
+      color: "bg-green-100 text-green-600",
+    },
+    {
+      title: "Total Orders",
+      value: dashboardData?.stats.totalOrders ?? 0,
+      icon: ShoppingBag,
+      color: "bg-blue-100 text-blue-600",
+    },
+    {
+      title: "Pending Orders",
+      value: dashboardData?.stats.pendingOrders ?? 0,
+      icon: Clock,
+      color: "bg-amber-100 text-amber-600",
+    },
+  ];
+
+  const subscriptionPlan = dashboardData?.stats.subscriptionPlan || "free";
+
+  const isPremium = subscriptionPlan.toLowerCase() === "premium";
+
   return (
     <DashboardLayout
       role="vendor"
@@ -95,7 +106,7 @@ export default function VendorDashboardPage() {
                   </p>
 
                   <h2 className="mt-3 text-3xl font-bold text-[#292126]">
-                    {stat.value}
+                    {loading ? "..." : stat.value}
                   </h2>
                 </div>
 
@@ -108,6 +119,33 @@ export default function VendorDashboardPage() {
             </div>
           );
         })}
+      </div>
+
+      {/* Additional Order Statistics */}
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-[#F0DDE4] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-[#786B72]">Accepted Orders</p>
+              <h3 className="mt-2 text-2xl font-bold text-green-600">
+                {loading ? "..." : (dashboardData?.stats.acceptedOrders ?? 0)}
+              </h3>
+            </div>
+            <CheckCircle2 size={25} className="text-green-600" />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#F0DDE4] bg-white p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-[#786B72]">Rejected Orders</p>
+              <h3 className="mt-2 text-2xl font-bold text-red-600">
+                {loading ? "..." : (dashboardData?.stats.rejectedOrders ?? 0)}
+              </h3>
+            </div>
+            <XCircle size={25} className="text-red-600" />
+          </div>
+        </div>
       </div>
 
       {/* Welcome Banner */}
@@ -151,45 +189,93 @@ export default function VendorDashboardPage() {
           </Link>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] text-left text-sm">
-            <thead className="bg-[#FFF7F5] text-[#786B72]">
-              <tr>
-                <th className="px-6 py-4 font-semibold">Order ID</th>
-                <th className="px-6 py-4 font-semibold">Customer</th>
-                <th className="px-6 py-4 font-semibold">Pizza</th>
-                <th className="px-6 py-4 font-semibold">Price</th>
-                <th className="px-6 py-4 font-semibold">Status</th>
-              </tr>
-            </thead>
+        {loading ? (
+          <div className="py-12 text-center text-sm text-[#786B72]">
+            Loading recent orders...
+          </div>
+        ) : !dashboardData?.recentOrders.length ? (
+          <div className="px-6 py-12 text-center">
+            <ShoppingBag size={40} className="mx-auto text-[#D70F64]" />
 
-            <tbody className="divide-y divide-[#F0DDE4]">
-              {recentOrders.map((order) => (
-                <tr key={order.id}>
-                  <td className="px-6 py-4 font-medium text-[#292126]">
-                    {order.id}
-                  </td>
+            <h3 className="mt-3 font-bold text-[#292126]">
+              No customer orders yet
+            </h3>
 
-                  <td className="px-6 py-4 text-[#786B72]">{order.customer}</td>
-
-                  <td className="px-6 py-4 text-[#292126]">{order.item}</td>
-
-                  <td className="px-6 py-4 font-medium text-[#292126]">
-                    ৳{order.price}
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(order.status)}`}
-                    >
-                      {order.status}
-                    </span>
-                  </td>
+            <p className="mt-1 text-sm text-[#786B72]">
+              Your latest orders will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className="bg-[#FFF7F5] text-[#786B72]">
+                <tr>
+                  <th className="px-6 py-4 font-semibold">Order ID</th>
+                  <th className="px-6 py-4 font-semibold">Customer</th>
+                  <th className="px-6 py-4 font-semibold">Pizza</th>
+                  <th className="px-6 py-4 font-semibold">Price</th>
+                  <th className="px-6 py-4 font-semibold">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+
+              <tbody className="divide-y divide-[#F0DDE4]">
+                {dashboardData.recentOrders.map((order) => (
+                  <tr key={order._id} className="transition hover:bg-[#FFF9FB]">
+                    <td className="px-6 py-4 font-medium text-[#292126]">
+                      #{order._id.slice(-6).toUpperCase()}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#FCE8EF] text-sm font-bold text-[#D70F64]">
+                          {order.customer?.image ? (
+                            <Image
+                              src={order.customer.image}
+                              alt={order.customer.name || "Customer"}
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          ) : (
+                            order.customer?.name?.charAt(0).toUpperCase() || "C"
+                          )}
+                        </div>
+
+                        <div>
+                          <p className="font-semibold text-[#292126]">
+                            {order.customer?.name || "Customer"}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#786B72]">
+                            {order.customer?.email || "Unavailable"}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-4 text-[#292126]">
+                      {order.menuItem?.itemName || "Pizza unavailable"}
+                    </td>
+
+                    <td className="px-6 py-4 font-medium text-[#292126]">
+                      {order.menuItem ? `৳${order.menuItem.price}` : "—"}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                          statusStyles[order.status] ||
+                          "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {order.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Subscription Information */}
@@ -202,12 +288,13 @@ export default function VendorDashboardPage() {
 
             <div>
               <h2 className="text-lg font-bold text-[#292126]">
-                You're on the Free Plan
+                You're on the {isPremium ? "Premium" : "Free"} Plan
               </h2>
 
               <p className="mt-2 text-sm leading-6 text-[#786B72]">
-                Upgrade to Premium to add unlimited menu items and unlock more
-                business opportunities.
+                {isPremium
+                  ? "Enjoy your Premium benefits and unlimited menu item opportunities."
+                  : "Upgrade to Premium to add unlimited menu items and unlock more business opportunities."}
               </p>
             </div>
           </div>
@@ -216,7 +303,7 @@ export default function VendorDashboardPage() {
             href="/vendor/dashboard/subscription"
             className="inline-flex shrink-0 items-center justify-center rounded-xl border border-[#D70F64] px-5 py-3 text-sm font-semibold text-[#D70F64] transition-colors hover:bg-[#D70F64] hover:text-white"
           >
-            View Plans
+            {isPremium ? "Manage Plan" : "View Plans"}
           </Link>
         </div>
       </div>

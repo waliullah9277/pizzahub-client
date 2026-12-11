@@ -169,3 +169,37 @@ export const updateVendorOrderStatus = async (
 
   return data;
 };
+
+
+export interface VendorDashboardStats {
+  totalMenuItems: number;
+  activeMenuItems: number;
+  totalOrders: number;
+  pendingOrders: number;
+  acceptedOrders: number;
+  rejectedOrders: number;
+  subscriptionPlan: string;
+}
+
+export interface VendorDashboardResponse {
+  success: boolean;
+  stats: VendorDashboardStats;
+  recentOrders: VendorOrder[];
+}
+
+export const getVendorDashboardStats =
+  async (): Promise<VendorDashboardResponse> => {
+    const response = await fetch(`${API_URL}/vendor/dashboard/stats`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    const data: VendorDashboardResponse = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error("Failed to retrieve vendor dashboard statistics.");
+    }
+
+    return data;
+  };
