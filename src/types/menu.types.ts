@@ -12,6 +12,13 @@ export interface MenuItem {
   availability: "active" | "inactive";
   createdAt: string;
   updatedAt?: string;
+  ratings?: {
+    customerId: string;
+    customerName: string;
+    rating: number;
+    review: string;
+    updatedAt: string;
+  }[];
 }
 
 export interface MenuItemsResponse {
