@@ -66,3 +66,61 @@ export const createMenuItem = async (menuData: {
 
   return data;
 };
+
+export const getAllMenuItems = async (): Promise<MenuItemsResponse> => {
+  const response = await fetch(`${API_URL}/menu`, {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  const data: MenuItemsResponse = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error("Failed to fetch menu items.");
+  }
+
+  return data;
+};
+
+export const getAdminMenuItems = async (): Promise<MenuItemsResponse> => {
+  const response = await fetch(`${API_URL}/admin/menu`, {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  const data: MenuItemsResponse = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error("Failed to fetch all menu items.");
+  }
+
+  return data;
+};
+
+interface UpdateMenuStatusResponse {
+  success: boolean;
+  message: string;
+}
+
+export const updateMenuItemStatus = async (
+  id: string,
+  status: "approved" | "rejected",
+): Promise<UpdateMenuStatusResponse> => {
+  const response = await fetch(`${API_URL}/admin/menu/${id}/status`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status }),
+  });
+
+  const data: UpdateMenuStatusResponse = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to update menu status.");
+  }
+
+  return data;
+};
