@@ -1,6 +1,7 @@
 import { API_URL } from "@/lib/api";
-import type { MenuItemsResponse } from "@/types/menu.types";
+import type { MenuItem, MenuItemsResponse } from "@/types/menu.types";
 
+// Get vendor's own menu items
 export const getMyMenuItems = async (): Promise<MenuItemsResponse> => {
   const response = await fetch(`${API_URL}/menu/my-items`, {
     method: "GET",
@@ -9,13 +10,14 @@ export const getMyMenuItems = async (): Promise<MenuItemsResponse> => {
 
   const data: MenuItemsResponse = await response.json();
 
-  if (!response.ok) {
+  if (!response.ok || !data.success) {
     throw new Error("Failed to fetch your menu items.");
   }
 
   return data;
 };
 
+// Upload menu image to ImgBB
 export const uploadMenuImage = async (image: File): Promise<string> => {
   const formData = new FormData();
   formData.append("image", image);
@@ -35,6 +37,7 @@ export const uploadMenuImage = async (image: File): Promise<string> => {
   return data.imageUrl;
 };
 
+// Create menu item
 interface CreateMenuResponse {
   success: boolean;
   message: string;
@@ -67,6 +70,7 @@ export const createMenuItem = async (menuData: {
   return data;
 };
 
+// Get all approved and active menu items
 export const getAllMenuItems = async (): Promise<MenuItemsResponse> => {
   const response = await fetch(`${API_URL}/menu`, {
     method: "GET",
@@ -82,6 +86,7 @@ export const getAllMenuItems = async (): Promise<MenuItemsResponse> => {
   return data;
 };
 
+// Get all menu items for admin
 export const getAdminMenuItems = async (): Promise<MenuItemsResponse> => {
   const response = await fetch(`${API_URL}/admin/menu`, {
     method: "GET",
@@ -98,6 +103,7 @@ export const getAdminMenuItems = async (): Promise<MenuItemsResponse> => {
   return data;
 };
 
+// Update menu item approval status
 interface UpdateMenuStatusResponse {
   success: boolean;
   message: string;
@@ -120,6 +126,75 @@ export const updateMenuItemStatus = async (
 
   if (!response.ok || !data.success) {
     throw new Error(data.message || "Failed to update menu status.");
+  }
+
+  return data;
+};
+
+export interface CustomerReview {
+  customerId: string;
+  customerName: string;
+  rating: number;
+  review: string;
+  updatedAt: string;
+}
+
+export interface RatingSummary {
+  averageRating: number;
+  totalRatings: number;
+  userRating: CustomerReview | null;
+  starDistribution: {
+    1: number;
+    2: number;
+    3: number;
+    4: number;
+    5: number;
+  };
+}
+
+export interface MenuItemDetailsResponse {
+  success: boolean;
+  menuItem: MenuItem;
+  ratingSummary: RatingSummary;
+  reviews: CustomerReview[];
+}
+
+export const getMenuItemDetails = async (
+  id: string,
+): Promise<MenuItemDetailsResponse> => {
+  const response = await fetch(`${API_URL}/menu/${id}`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  const data: MenuItemDetailsResponse & { message?: string } =
+    await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to fetch pizza details.");
+  }
+
+  return data;
+};
+
+export const submitMenuRating = async (
+  id: string,
+  rating: number,
+  review: string,
+): Promise<{ success: boolean; message: string }> => {
+  const response = await fetch(`${API_URL}/menu/${id}/rating`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ rating, review }),
+  });
+
+  const data: { success: boolean; message: string } = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to submit your review.");
   }
 
   return data;
