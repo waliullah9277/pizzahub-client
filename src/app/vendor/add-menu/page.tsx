@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, ImagePlus, Pizza, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ImagePlus, Loader2, X } from "lucide-react";
+import DashboardLayout from "@/components/dashboard/dashboard-layout";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -16,6 +17,8 @@ const categories = [
 ];
 
 export default function AddMenuPage() {
+  const router = useRouter();
+
   const [formData, setFormData] = useState({
     itemName: "",
     category: "",
@@ -26,7 +29,6 @@ export default function AddMenuPage() {
 
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
-  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -36,89 +38,81 @@ export default function AddMenuPage() {
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >,
   ) => {
-    const { name, value } = e.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedImage = e.target.files?.[0];
+    const selectedFile = e.target.files?.[0];
 
-    if (!selectedImage) return;
+    if (!selectedFile) return;
 
-    if (!selectedImage.type.startsWith("image/")) {
+    if (!selectedFile.type.startsWith("image/")) {
       setError("Please select a valid image.");
       return;
     }
 
-    if (selectedImage.size > 5 * 1024 * 1024) {
-      setError("Image size must be less than 5 MB.");
+    if (selectedFile.size > 5 * 1024 * 1024) {
+      setError("Image size must be less than 5MB.");
       return;
     }
 
+    setImage(selectedFile);
+    setPreview(URL.createObjectURL(selectedFile));
     setError("");
-    setImage(selectedImage);
-    setPreview(URL.createObjectURL(selectedImage));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
-    if (!image) {
-      setError("Please select a pizza image.");
-      return;
-    }
 
     setLoading(true);
     setError("");
     setMessage("");
 
     try {
-      // Upload Image to ImgBB through Backend
-      setUploading(true);
+      if (!image) {
+        throw new Error("Please select a pizza image.");
+      }
 
+      // Upload image to ImgBB
       const imageFormData = new FormData();
       imageFormData.append("image", image);
 
       const uploadResponse = await fetch(`${API_URL}/menu/upload-image`, {
         method: "POST",
+        credentials: "include",
         body: imageFormData,
       });
 
       const uploadResult = await uploadResponse.json();
 
-      if (!uploadResponse.ok) {
+      if (!uploadResponse.ok || !uploadResult.success) {
         throw new Error(uploadResult.message || "Image upload failed.");
       }
 
-      const imageUrl = uploadResult.imageUrl;
-
-      setUploading(false);
-
-      // Save Pizza Information to MongoDB
-      const response = await fetch(`${API_URL}/menu`, {
+      // Save pizza information
+      const menuResponse = await fetch(`${API_URL}/menu`, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          vendorId: "demo-vendor",
           ...formData,
           price: Number(formData.price),
-          images: [imageUrl],
+          images: [uploadResult.imageUrl],
         }),
       });
 
-      const result = await response.json();
+      const menuResult = await menuResponse.json();
 
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to add pizza.");
+      if (!menuResponse.ok || !menuResult.success) {
+        throw new Error(menuResult.message || "Failed to add pizza.");
       }
 
-      setMessage("Pizza added successfully!");
+      setMessage(menuResult.message);
 
       setFormData({
         itemName: "",
@@ -130,67 +124,70 @@ export default function AddMenuPage() {
 
       setImage(null);
       setPreview("");
+
+      setTimeout(() => {
+        router.push("/vendor/dashboard");
+      }, 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setLoading(false);
-      setUploading(false);
     }
   };
 
   return (
-    <main className="min-h-screen bg-[#FFF7F5] px-4 py-12">
+    <DashboardLayout
+      role="vendor"
+      title="Add Menu Item"
+      description="Add a new pizza to your restaurant menu."
+    >
       <div className="mx-auto max-w-3xl">
-        <Link
-          href="/"
-          className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#786B72] hover:text-[#D70F64]"
-        >
-          <ArrowLeft size={18} />
-          Back to Home
-        </Link>
-
-        <div className="mb-8">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FCE8EF] text-[#D70F64]">
-            <Pizza size={30} />
-          </div>
-
-          <h1 className="text-3xl font-bold text-[#292126]">Add New Pizza</h1>
-
-          <p className="mt-2 text-[#786B72]">
-            Add your delicious pizza to the PizzaHub menu.
-          </p>
-        </div>
-
         <form
           onSubmit={handleSubmit}
-          className="space-y-6 rounded-2xl border border-[#F0DDE4] bg-white p-6 shadow-sm sm:p-8"
+          className="space-y-6 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-8"
         >
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#292126]">
-              Pizza Name
-            </label>
+            <h2 className="text-xl font-semibold text-foreground">
+              Pizza Information
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Provide the details of your new menu item.
+            </p>
+          </div>
+
+          {error && (
+            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+              {error}
+            </div>
+          )}
+
+          {message && (
+            <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+              {message}
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Pizza Name</label>
             <input
-              type="text"
               name="itemName"
               value={formData.itemName}
               onChange={handleChange}
               placeholder="e.g. Pepperoni Pizza"
               required
-              className="w-full rounded-xl border border-[#F0DDE4] px-4 py-3 outline-none focus:border-[#D70F64]"
+              className="w-full rounded-lg border border-border bg-background px-4 py-3 outline-none focus:border-primary"
             />
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-[#292126]">
-                Category
-              </label>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Category</label>
               <select
                 name="category"
                 value={formData.category}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-[#F0DDE4] bg-white px-4 py-3 outline-none focus:border-[#D70F64]"
+                className="w-full rounded-lg border border-border bg-background px-4 py-3 outline-none focus:border-primary"
               >
                 <option value="">Select category</option>
                 {categories.map((category) => (
@@ -201,27 +198,35 @@ export default function AddMenuPage() {
               </select>
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-[#292126]">
-                Price (BDT)
-              </label>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Price (BDT)</label>
               <input
                 type="number"
                 name="price"
                 value={formData.price}
                 onChange={handleChange}
-                placeholder="e.g. 650"
+                placeholder="450"
                 min="1"
                 required
-                className="w-full rounded-xl border border-[#F0DDE4] px-4 py-3 outline-none focus:border-[#D70F64]"
+                className="w-full rounded-lg border border-border bg-background px-4 py-3 outline-none focus:border-primary"
               />
             </div>
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#292126]">
-              Description
-            </label>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Restaurant Location</label>
+            <input
+              name="location"
+              value={formData.location}
+              onChange={handleChange}
+              placeholder="e.g. Dhanmondi, Dhaka"
+              required
+              className="w-full rounded-lg border border-border bg-background px-4 py-3 outline-none focus:border-primary"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Description</label>
             <textarea
               name="description"
               value={formData.description}
@@ -229,96 +234,73 @@ export default function AddMenuPage() {
               placeholder="Describe your delicious pizza..."
               rows={4}
               required
-              className="w-full resize-none rounded-xl border border-[#F0DDE4] px-4 py-3 outline-none focus:border-[#D70F64]"
+              className="w-full resize-none rounded-lg border border-border bg-background px-4 py-3 outline-none focus:border-primary"
             />
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#292126]">
-              Restaurant Location
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Pizza Image</label>
+
+            <label className="flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-background p-4 text-center transition hover:border-primary">
+              {preview ? (
+                <div className="relative w-full">
+                  <img
+                    src={preview}
+                    alt="Pizza preview"
+                    className="mx-auto max-h-64 rounded-lg object-cover"
+                  />
+                  <span className="mt-3 block text-sm text-muted-foreground">
+                    Click to change image
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <ImagePlus className="mb-3 h-10 w-10 text-primary" />
+                  <span className="font-medium">Upload Pizza Image</span>
+                  <span className="mt-1 text-xs text-muted-foreground">
+                    PNG, JPG or WEBP (Maximum 5MB)
+                  </span>
+                </>
+              )}
+
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                className="hidden"
+              />
             </label>
-            <input
-              type="text"
-              name="location"
-              value={formData.location}
-              onChange={handleChange}
-              placeholder="e.g. Dhanmondi, Dhaka"
-              required
-              className="w-full rounded-xl border border-[#F0DDE4] px-4 py-3 outline-none focus:border-[#D70F64]"
-            />
-          </div>
 
-          {/* Image Upload */}
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#292126]">
-              Pizza Image
-            </label>
-
-            {preview ? (
-              <div className="relative overflow-hidden rounded-xl border border-[#F0DDE4]">
-                <img
-                  src={preview}
-                  alt="Pizza preview"
-                  className="h-64 w-full object-cover"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImage(null);
-                    setPreview("");
-                  }}
-                  className="absolute right-3 top-3 rounded-full bg-white p-2 text-red-500 shadow"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            ) : (
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#F0DDE4] bg-[#FFF7F5] px-4 py-10 transition hover:border-[#D70F64]">
-                <ImagePlus size={35} className="mb-3 text-[#D70F64]" />
-                <span className="font-semibold text-[#292126]">
-                  Click to upload image
-                </span>
-                <span className="mt-1 text-xs text-[#786B72]">
-                  PNG, JPG or WEBP (Maximum 5 MB)
-                </span>
-
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="hidden"
-                />
-              </label>
+            {image && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImage(null);
+                  setPreview("");
+                }}
+                className="inline-flex items-center gap-1 text-sm text-red-500"
+              >
+                <X size={15} /> Remove image
+              </button>
             )}
           </div>
 
-          {message && (
-            <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">
-              {message}
-            </p>
-          )}
-
-          {error && (
-            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
-              {error}
-            </p>
-          )}
-
           <button
             type="submit"
-            disabled={loading || uploading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D70F64] px-6 py-3.5 font-semibold text-white transition hover:bg-[#B80B53] disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Pizza size={20} />
-            {uploading
-              ? "Uploading Image..."
-              : loading
-                ? "Adding Pizza..."
-                : "Add Pizza"}
+            {loading ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" />
+                Uploading...
+              </>
+            ) : (
+              "Add Pizza"
+            )}
           </button>
         </form>
       </div>
-    </main>
+    </DashboardLayout>
   );
 }
