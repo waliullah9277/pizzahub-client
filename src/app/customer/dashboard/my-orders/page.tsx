@@ -19,6 +19,7 @@ import {
   ArrowLeft,
   XCircle,
   Eye,
+  CreditCard,
 } from "lucide-react";
 
 const filters = [
@@ -100,6 +101,13 @@ export default function MyOrdersPage() {
     } finally {
       setCancellingOrderId(null);
     }
+  };
+
+  // Payment button only (no real payment is processed here)
+  const handlePayNow = () => {
+    toast.info(
+      "Online payment is not required. Please pay the restaurant when your pizza is delivered.",
+    );
   };
 
   return (
@@ -285,6 +293,17 @@ export default function MyOrdersPage() {
                       {cancellingOrderId === order._id
                         ? "Cancelling..."
                         : "Cancel Order"}
+                    </button>
+                  )}
+
+                  {order.status === "accepted" && (
+                    <button
+                      type="button"
+                      onClick={handlePayNow}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#D70F64] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#B90B54]"
+                    >
+                      <CreditCard size={16} />
+                      Pay Now
                     </button>
                   )}
                 </div>
