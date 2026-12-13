@@ -21,6 +21,11 @@ import {
   type AdminStatsResponse,
 } from "@/services/admin.service";
 
+import {
+  BarChartCard,
+  DonutChartCard,
+} from "@/components/dashboard/dashboard-charts";
+
 const quickLinks = [
   {
     title: "Manage Users",
@@ -120,6 +125,21 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const userChartData = [
+    { name: "Vendors", value: stats?.totalVendors ?? 0, color: "#D70F64" },
+    { name: "Customers", value: stats?.totalCustomers ?? 0, color: "#FFB547" },
+  ];
+
+  const platformChartData = [
+    { name: "Menu Items", value: stats?.totalMenuItems ?? 0, color: "#D70F64" },
+    { name: "Pending", value: stats?.pendingMenuItems ?? 0, color: "#FFB547" },
+    {
+      name: "Transactions",
+      value: stats?.totalTransactions ?? 0,
+      color: "#16A34A",
+    },
+  ];
+
   const recentUsers = data?.recentUsers ?? [];
   const pendingItems = data?.pendingItems ?? [];
 
@@ -159,6 +179,21 @@ export default function AdminDashboardPage() {
             </div>
           );
         })}
+      </div>
+
+      {/* Charts */}
+      <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <DonutChartCard
+          title="Users Overview"
+          description="Registered vendors and customers."
+          data={userChartData}
+        />
+
+        <BarChartCard
+          title="Platform Overview"
+          description="Menu items, pending reviews and transactions."
+          data={platformChartData}
+        />
       </div>
 
       {/* Welcome Banner */}

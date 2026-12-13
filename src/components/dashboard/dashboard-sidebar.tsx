@@ -16,11 +16,13 @@ import {
   Pizza,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
 
 type DashboardRole = "customer" | "vendor" | "admin";
 
 interface DashboardSidebarProps {
   role: DashboardRole;
+  onNavigate?: () => void;
 }
 
 const sidebarMenus = {
@@ -99,16 +101,35 @@ const sidebarMenus = {
   ],
 };
 
-export default function DashboardSidebar({ role }: DashboardSidebarProps) {
+export default function DashboardSidebar({
+  role,
+  onNavigate,
+}: DashboardSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
   const menus = sidebarMenus[role];
 
   const handleLogout = async () => {
-    await authClient.signOut();
-    router.replace("/login");
-    router.refresh();
+    onNavigate?.();
+
+    try {
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        throw new Error(error.message || "Logout failed.");
+      }
+
+      toast.success("Logged out successfully.");
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Logout failed. Please try again.",
+      );
+    }
   };
 
   return (
@@ -116,6 +137,7 @@ export default function DashboardSidebar({ role }: DashboardSidebarProps) {
       {/* Logo */}
       <Link
         href="/"
+        onClick={onNavigate}
         className="flex h-20 items-center gap-3 border-b border-[#F0DDE4] px-6"
       >
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D70F64] text-white">
@@ -146,6 +168,7 @@ export default function DashboardSidebar({ role }: DashboardSidebarProps) {
             <Link
               key={item.href}
               href={item.href}
+              onClick={onNavigate}
               className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
                 isActive
                   ? "bg-[#FCE8EF] text-[#D70F64]"
@@ -163,6 +186,7 @@ export default function DashboardSidebar({ role }: DashboardSidebarProps) {
       <div className="border-t border-[#F0DDE4] p-4">
         <Link
           href="/"
+          onClick={onNavigate}
           className="mb-2 flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-[#786B72] transition-colors hover:bg-[#FFF7F5] hover:text-[#D70F64]"
         >
           <ShoppingBag size={19} />
@@ -170,6 +194,7 @@ export default function DashboardSidebar({ role }: DashboardSidebarProps) {
         </Link>
 
         <button
+          type="button"
           onClick={handleLogout}
           className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-red-500 transition-colors hover:bg-red-50"
         >

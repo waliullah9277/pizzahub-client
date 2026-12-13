@@ -20,6 +20,11 @@ import {
   XCircle,
 } from "lucide-react";
 
+import {
+  BarChartCard,
+  DonutChartCard,
+} from "@/components/dashboard/dashboard-charts";
+
 const statusStyles: Record<string, string> = {
   pending: "bg-amber-100 text-amber-700",
   accepted: "bg-green-100 text-green-700",
@@ -82,6 +87,43 @@ export default function VendorDashboardPage() {
   const subscriptionPlan = dashboardData?.stats.subscriptionPlan || "free";
 
   const isPremium = subscriptionPlan.toLowerCase() === "premium";
+
+  const orderStats = dashboardData?.stats;
+
+  const orderChartData = [
+    {
+      name: "Pending",
+      value: orderStats?.pendingOrders ?? 0,
+      color: "#FFB547",
+    },
+    {
+      name: "Accepted",
+      value: orderStats?.acceptedOrders ?? 0,
+      color: "#16A34A",
+    },
+    {
+      name: "Rejected",
+      value: orderStats?.rejectedOrders ?? 0,
+      color: "#EF4444",
+    },
+  ];
+
+  const menuChartData = [
+    { name: "Total", value: orderStats?.totalMenuItems ?? 0, color: "#D70F64" },
+    {
+      name: "Approved",
+      value: orderStats?.activeMenuItems ?? 0,
+      color: "#16A34A",
+    },
+    {
+      name: "Awaiting / Other",
+      value: Math.max(
+        (orderStats?.totalMenuItems ?? 0) - (orderStats?.activeMenuItems ?? 0),
+        0,
+      ),
+      color: "#FFB547",
+    },
+  ];
 
   return (
     <DashboardLayout
@@ -146,6 +188,23 @@ export default function VendorDashboardPage() {
             <XCircle size={25} className="text-red-600" />
           </div>
         </div>
+      </div>
+
+      {/* Charts */}
+      <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <DonutChartCard
+          title="Customer Orders"
+          description="Pending, accepted and rejected orders."
+          data={orderChartData}
+          loading={loading}
+        />
+
+        <BarChartCard
+          title="Menu Items"
+          description="Your menu items by approval status."
+          data={menuChartData}
+          loading={loading}
+        />
       </div>
 
       {/* Welcome Banner */}

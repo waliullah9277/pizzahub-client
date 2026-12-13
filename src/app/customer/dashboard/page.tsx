@@ -1,6 +1,4 @@
 "use client";
-
-import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
@@ -15,6 +13,12 @@ import {
   CalendarDays,
   ArrowRight,
 } from "lucide-react";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  BarChartCard,
+  DonutChartCard,
+} from "@/components/dashboard/dashboard-charts";
 
 const statusStyles = {
   pending: "bg-amber-100 text-amber-700",
@@ -79,6 +83,40 @@ export default function CustomerDashboardPage() {
     return orders.filter((order) => order.status === status).length;
   };
 
+  const statusChartData = [
+    { name: "Pending", value: getStatValue("pending"), color: "#FFB547" },
+    { name: "Accepted", value: getStatValue("accepted"), color: "#16A34A" },
+    { name: "Rejected", value: getStatValue("rejected"), color: "#EF4444" },
+    { name: "Cancelled", value: getStatValue("cancelled"), color: "#9CA3AF" },
+  ];
+
+  // Orders in the last 6 months
+  const monthlyOrders = useMemo(() => {
+    const now = new Date();
+
+    const months = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+
+      return {
+        key: `${date.getFullYear()}-${date.getMonth()}`,
+        name: date.toLocaleString("en-US", { month: "short" }),
+        value: 0,
+        color: "#D70F64",
+      };
+    });
+
+    orders.forEach((order) => {
+      const date = new Date(order.createdAt);
+      const month = months.find(
+        (item) => item.key === `${date.getFullYear()}-${date.getMonth()}`,
+      );
+
+      if (month) month.value += 1;
+    });
+
+    return months;
+  }, [orders]);
+
   return (
     <DashboardLayout
       role="customer"
@@ -115,6 +153,23 @@ export default function CustomerDashboardPage() {
             </div>
           );
         })}
+      </div>
+
+      {/* Charts */}
+      <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <DonutChartCard
+          title="Orders by Status"
+          description="How your pizza orders are progressing."
+          data={statusChartData}
+          loading={loading}
+        />
+
+        <BarChartCard
+          title="Orders Over Time"
+          description="Your orders in the last 6 months."
+          data={monthlyOrders}
+          loading={loading}
+        />
       </div>
 
       {/* Welcome Section */}
