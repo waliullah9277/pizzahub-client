@@ -1,3 +1,5 @@
+import dns from "node:dns";
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 import type { Metadata } from "next";
 import { DM_Serif_Display, Manrope } from "next/font/google";
 import Navbar from "@/components/shared/navbar";

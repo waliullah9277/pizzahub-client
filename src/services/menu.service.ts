@@ -1,11 +1,11 @@
-import { API_URL } from "@/lib/api";
+import { API_URL, getAuthHeaders } from "@/lib/api";
 import type { MenuItem, MenuItemsResponse } from "@/types/menu.types";
 
 // Get vendor's own menu items
 export const getMyMenuItems = async (): Promise<MenuItemsResponse> => {
   const response = await fetch(`${API_URL}/menu/my-items`, {
     method: "GET",
-    credentials: "include",
+    headers: await getAuthHeaders(),
   });
 
   const data: MenuItemsResponse = await response.json();
@@ -22,9 +22,10 @@ export const uploadMenuImage = async (image: File): Promise<string> => {
   const formData = new FormData();
   formData.append("image", image);
 
+  // FormData e Content-Type dio na, browser nijei dey
   const response = await fetch(`${API_URL}/menu/upload-image`, {
     method: "POST",
-    credentials: "include",
+    headers: await getAuthHeaders(),
     body: formData,
   });
 
@@ -54,9 +55,9 @@ export const createMenuItem = async (menuData: {
 }): Promise<CreateMenuResponse> => {
   const response = await fetch(`${API_URL}/menu`, {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(await getAuthHeaders()),
     },
     body: JSON.stringify(menuData),
   });
@@ -70,7 +71,7 @@ export const createMenuItem = async (menuData: {
   return data;
 };
 
-// Get all approved and active menu items
+// Get all approved and active menu items (public, token lagbe na)
 export const getAllMenuItems = async (): Promise<MenuItemsResponse> => {
   const response = await fetch(`${API_URL}/menu`, {
     method: "GET",
@@ -90,7 +91,7 @@ export const getAllMenuItems = async (): Promise<MenuItemsResponse> => {
 export const getAdminMenuItems = async (): Promise<MenuItemsResponse> => {
   const response = await fetch(`${API_URL}/admin/menu`, {
     method: "GET",
-    credentials: "include",
+    headers: await getAuthHeaders(),
     cache: "no-store",
   });
 
@@ -115,9 +116,9 @@ export const updateMenuItemStatus = async (
 ): Promise<UpdateMenuStatusResponse> => {
   const response = await fetch(`${API_URL}/admin/menu/${id}/status`, {
     method: "PATCH",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(await getAuthHeaders()),
     },
     body: JSON.stringify({ status }),
   });
@@ -164,7 +165,7 @@ export const getMenuItemDetails = async (
 ): Promise<MenuItemDetailsResponse> => {
   const response = await fetch(`${API_URL}/menu/${id}`, {
     method: "GET",
-    credentials: "include",
+    headers: await getAuthHeaders(),
   });
 
   const data: MenuItemDetailsResponse & { message?: string } =
@@ -184,9 +185,9 @@ export const submitMenuRating = async (
 ): Promise<{ success: boolean; message: string }> => {
   const response = await fetch(`${API_URL}/menu/${id}/rating`, {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(await getAuthHeaders()),
     },
     body: JSON.stringify({ rating, review }),
   });
@@ -218,9 +219,9 @@ export const updateMenuItem = async (
 ): Promise<UpdateMenuResponse> => {
   const response = await fetch(`${API_URL}/menu/${id}`, {
     method: "PATCH",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(await getAuthHeaders()),
     },
     body: JSON.stringify(menuData),
   });
@@ -239,7 +240,7 @@ export const deleteMenuItem = async (
 ): Promise<UpdateMenuResponse> => {
   const response = await fetch(`${API_URL}/menu/${id}`, {
     method: "DELETE",
-    credentials: "include",
+    headers: await getAuthHeaders(),
   });
 
   const data: UpdateMenuResponse = await response.json();
@@ -262,9 +263,9 @@ export const updateMenuAvailability = async (
 ): Promise<UpdateAvailabilityResponse> => {
   const response = await fetch(`${API_URL}/menu/${id}/availability`, {
     method: "PATCH",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(await getAuthHeaders()),
     },
     body: JSON.stringify({ availability }),
   });
@@ -273,6 +274,23 @@ export const updateMenuAvailability = async (
 
   if (!response.ok || !data.success) {
     throw new Error(data.message || "Failed to update availability.");
+  }
+
+  return data;
+};
+
+export const deleteAdminMenuItem = async (
+  id: string,
+): Promise<{ success: boolean; message: string }> => {
+  const response = await fetch(`${API_URL}/admin/menu/${id}`, {
+    method: "DELETE",
+    headers: await getAuthHeaders(),
+  });
+
+  const data: { success: boolean; message: string } = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to delete menu item.");
   }
 
   return data;

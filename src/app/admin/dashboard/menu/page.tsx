@@ -8,11 +8,14 @@ import {
   XCircle,
   Clock,
   Pizza,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
+import DeleteMenuModal from "@/components/menu/DeleteMenuModal";
 import {
+  deleteAdminMenuItem,
   getAdminMenuItems,
   updateMenuItemStatus,
 } from "@/services/menu.service";
@@ -22,6 +25,9 @@ const AdminMenuPage = () => {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const [itemToDelete, setItemToDelete] = useState<MenuItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("all");
@@ -84,7 +90,7 @@ const AdminMenuPage = () => {
     (item) => item.status === "rejected",
   ).length;
 
-  // Approve or reject menu item
+  // Approve or reject menu item (pending or already published)
   const handleStatusUpdate = async (
     id: string,
     status: "approved" | "rejected",
@@ -112,6 +118,30 @@ const AdminMenuPage = () => {
     }
   };
 
+  // Delete menu item
+  const handleDelete = async () => {
+    if (!itemToDelete) return;
+
+    try {
+      setIsDeleting(true);
+
+      const result = await deleteAdminMenuItem(itemToDelete._id);
+
+      setMenuItems((previousItems) =>
+        previousItems.filter((item) => item._id !== itemToDelete._id),
+      );
+
+      toast.success(result.message);
+      setItemToDelete(null);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to delete menu item.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const getStatusStyle = (status: MenuItem["status"]) => {
     switch (status) {
       case "approved":
@@ -125,6 +155,29 @@ const AdminMenuPage = () => {
     }
   };
 
+  const stats = [
+    {
+      label: "Total Items",
+      value: menuItems.length,
+      icon: <Pizza size={20} className="text-[#D70F64]" />,
+    },
+    {
+      label: "Pending",
+      value: pendingCount,
+      icon: <Clock size={20} className="text-amber-600" />,
+    },
+    {
+      label: "Approved",
+      value: approvedCount,
+      icon: <CheckCircle size={20} className="text-green-600" />,
+    },
+    {
+      label: "Rejected",
+      value: rejectedCount,
+      icon: <XCircle size={20} className="text-red-600" />,
+    },
+  ];
+
   return (
     <DashboardLayout
       role="admin"
@@ -134,45 +187,21 @@ const AdminMenuPage = () => {
       <div className="space-y-6">
         {/* Statistics */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-[#F0DDE4] bg-white p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-[#786B72]">Total Items</p>
-              <Pizza size={20} className="text-[#D70F64]" />
-            </div>
-            <h3 className="mt-3 text-3xl font-bold text-[#292126]">
-              {menuItems.length}
-            </h3>
-          </div>
+          {stats.map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-xl border border-[#F0DDE4] bg-white p-5"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-[#786B72]">{stat.label}</p>
+                {stat.icon}
+              </div>
 
-          <div className="rounded-xl border border-[#F0DDE4] bg-white p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-[#786B72]">Pending</p>
-              <Clock size={20} className="text-amber-600" />
+              <h3 className="mt-3 text-3xl font-bold text-[#292126]">
+                {stat.value}
+              </h3>
             </div>
-            <h3 className="mt-3 text-3xl font-bold text-[#292126]">
-              {pendingCount}
-            </h3>
-          </div>
-
-          <div className="rounded-xl border border-[#F0DDE4] bg-white p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-[#786B72]">Approved</p>
-              <CheckCircle size={20} className="text-green-600" />
-            </div>
-            <h3 className="mt-3 text-3xl font-bold text-[#292126]">
-              {approvedCount}
-            </h3>
-          </div>
-
-          <div className="rounded-xl border border-[#F0DDE4] bg-white p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-[#786B72]">Rejected</p>
-              <XCircle size={20} className="text-red-600" />
-            </div>
-            <h3 className="mt-3 text-3xl font-bold text-[#292126]">
-              {rejectedCount}
-            </h3>
-          </div>
+          ))}
         </div>
 
         {/* Menu Management */}
@@ -279,6 +308,7 @@ const AdminMenuPage = () => {
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={item.images[0]}
                             alt={item.itemName}
@@ -317,8 +347,8 @@ const AdminMenuPage = () => {
                       </td>
 
                       <td className="px-5 py-4">
-                        {item.status === "pending" ? (
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2">
+                          {item.status !== "approved" && (
                             <button
                               type="button"
                               onClick={() =>
@@ -330,7 +360,9 @@ const AdminMenuPage = () => {
                               <CheckCircle size={14} />
                               Approve
                             </button>
+                          )}
 
+                          {item.status !== "rejected" && (
                             <button
                               type="button"
                               onClick={() =>
@@ -342,12 +374,17 @@ const AdminMenuPage = () => {
                               <XCircle size={14} />
                               Reject
                             </button>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-[#786B72]">
-                            No pending action
-                          </span>
-                        )}
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setItemToDelete(item)}
+                            aria-label={`Delete ${item.itemName}`}
+                            className="inline-flex items-center rounded-lg border border-[#F0DDE4] p-2 text-[#786B72] transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -363,6 +400,16 @@ const AdminMenuPage = () => {
           )}
         </div>
       </div>
+
+      {/* Delete Confirmation */}
+      {itemToDelete && (
+        <DeleteMenuModal
+          itemName={itemToDelete.itemName}
+          isDeleting={isDeleting}
+          onClose={() => setItemToDelete(null)}
+          onConfirm={handleDelete}
+        />
+      )}
     </DashboardLayout>
   );
 };

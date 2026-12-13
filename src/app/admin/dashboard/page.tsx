@@ -1,4 +1,7 @@
-import DashboardLayout from "@/components/dashboard/dashboard-layout";
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Users,
   Store,
@@ -8,91 +11,118 @@ import {
   CreditCard,
   ArrowUpRight,
   ArrowRight,
+  Loader2,
 } from "lucide-react";
-import Link from "next/link";
+import { toast } from "sonner";
 
-const stats = [
+import DashboardLayout from "@/components/dashboard/dashboard-layout";
+import {
+  getAdminStats,
+  type AdminStatsResponse,
+} from "@/services/admin.service";
+
+const quickLinks = [
   {
-    title: "Total Users",
-    value: "1,250",
+    title: "Manage Users",
+    description: "View, search and manage platform users.",
+    href: "/admin/dashboard/users",
     icon: Users,
-    color: "bg-blue-100 text-blue-600",
   },
   {
-    title: "Total Vendors",
-    value: "85",
-    icon: Store,
-    color: "bg-purple-100 text-purple-600",
-  },
-  {
-    title: "Total Customers",
-    value: "1,165",
-    icon: ShoppingBag,
-    color: "bg-pink-100 text-pink-600",
-  },
-  {
-    title: "Total Menu Items",
-    value: "340",
+    title: "Manage Menu Items",
+    description: "Review and approve vendor menu submissions.",
+    href: "/admin/dashboard/menu",
     icon: UtensilsCrossed,
-    color: "bg-orange-100 text-orange-600",
   },
   {
-    title: "Pending Approvals",
-    value: "18",
-    icon: Clock,
-    color: "bg-amber-100 text-amber-600",
-  },
-  {
-    title: "Total Transactions",
-    value: "৳85,500",
+    title: "Transactions",
+    description: "Monitor vendor subscription payments.",
+    href: "/admin/dashboard/transactions",
     icon: CreditCard,
-    color: "bg-green-100 text-green-600",
-  },
-];
-
-const recentUsers = [
-  {
-    name: "Rahim Ahmed",
-    email: "rahim@example.com",
-    role: "Customer",
-    status: "Active",
-  },
-  {
-    name: "Nusrat Jahan",
-    email: "nusrat@example.com",
-    role: "Vendor",
-    status: "Active",
-  },
-  {
-    name: "Sakib Hasan",
-    email: "sakib@example.com",
-    role: "Customer",
-    status: "Blocked",
-  },
-];
-
-const pendingItems = [
-  {
-    name: "BBQ Chicken Pizza",
-    vendor: "Pizza Palace",
-    category: "Specialty Pizza",
-    price: 690,
-  },
-  {
-    name: "Four Cheese Pizza",
-    vendor: "Italian Oven",
-    category: "Specialty Pizza",
-    price: 720,
-  },
-  {
-    name: "Spicy Chicken Pizza",
-    vendor: "Fire Crust",
-    category: "Meat Lovers",
-    price: 590,
   },
 ];
 
 export default function AdminDashboardPage() {
+  const [data, setData] = useState<AdminStatsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadStats = async () => {
+      try {
+        const result = await getAdminStats();
+        setData(result);
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to load dashboard statistics.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadStats();
+  }, []);
+
+  const stats = data?.stats;
+
+  const statCards = [
+    {
+      title: "Total Users",
+      value: stats?.totalUsers ?? 0,
+      icon: Users,
+      color: "bg-blue-100 text-blue-600",
+    },
+    {
+      title: "Total Vendors",
+      value: stats?.totalVendors ?? 0,
+      icon: Store,
+      color: "bg-purple-100 text-purple-600",
+    },
+    {
+      title: "Total Customers",
+      value: stats?.totalCustomers ?? 0,
+      icon: ShoppingBag,
+      color: "bg-pink-100 text-pink-600",
+    },
+    {
+      title: "Total Menu Items",
+      value: stats?.totalMenuItems ?? 0,
+      icon: UtensilsCrossed,
+      color: "bg-orange-100 text-orange-600",
+    },
+    {
+      title: "Pending Menu Items",
+      value: stats?.pendingMenuItems ?? 0,
+      icon: Clock,
+      color: "bg-amber-100 text-amber-600",
+    },
+    {
+      title: "Total Transactions",
+      value: stats?.totalTransactions ?? 0,
+      icon: CreditCard,
+      color: "bg-green-100 text-green-600",
+    },
+  ];
+
+  if (loading) {
+    return (
+      <DashboardLayout
+        role="admin"
+        title="Admin Dashboard"
+        description="Monitor and manage your PizzaHub platform."
+      >
+        <div className="flex items-center justify-center py-32">
+          <Loader2 className="h-10 w-10 animate-spin text-[#D70F64]" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const recentUsers = data?.recentUsers ?? [];
+  const pendingItems = data?.pendingItems ?? [];
+
   return (
     <DashboardLayout
       role="admin"
@@ -101,7 +131,7 @@ export default function AdminDashboardPage() {
     >
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {stats.map((stat) => {
+        {statCards.map((stat) => {
           const Icon = stat.icon;
 
           return (
@@ -116,7 +146,7 @@ export default function AdminDashboardPage() {
                   </p>
 
                   <h2 className="mt-3 text-2xl font-bold text-[#292126] sm:text-3xl">
-                    {stat.value}
+                    {stat.value.toLocaleString()}
                   </h2>
                 </div>
 
@@ -155,26 +185,7 @@ export default function AdminDashboardPage() {
 
       {/* Quick Management Links */}
       <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {[
-          {
-            title: "Manage Users",
-            description: "View, search and manage platform users.",
-            href: "/admin/dashboard/users",
-            icon: Users,
-          },
-          {
-            title: "Manage Menu Items",
-            description: "Review and approve vendor menu submissions.",
-            href: "/admin/dashboard/menu",
-            icon: UtensilsCrossed,
-          },
-          {
-            title: "Transactions",
-            description: "Monitor vendor subscription payments.",
-            href: "/admin/dashboard/transactions",
-            icon: CreditCard,
-          },
-        ].map((item) => {
+        {quickLinks.map((item) => {
           const Icon = item.icon;
 
           return (
@@ -222,44 +233,52 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] text-left text-sm">
-            <thead className="bg-[#FFF7F5] text-[#786B72]">
-              <tr>
-                <th className="px-6 py-4 font-semibold">Name</th>
-                <th className="px-6 py-4 font-semibold">Email</th>
-                <th className="px-6 py-4 font-semibold">Role</th>
-                <th className="px-6 py-4 font-semibold">Status</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-[#F0DDE4]">
-              {recentUsers.map((user) => (
-                <tr key={user.email}>
-                  <td className="px-6 py-4 font-semibold text-[#292126]">
-                    {user.name}
-                  </td>
-
-                  <td className="px-6 py-4 text-[#786B72]">{user.email}</td>
-
-                  <td className="px-6 py-4 text-[#786B72]">{user.role}</td>
-
-                  <td className="px-6 py-4">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        user.status === "Active"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-red-100 text-red-700"
-                      }`}
-                    >
-                      {user.status}
-                    </span>
-                  </td>
+        {recentUsers.length === 0 ? (
+          <p className="p-10 text-center text-sm text-[#786B72]">
+            No users registered yet.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-left text-sm">
+              <thead className="bg-[#FFF7F5] text-[#786B72]">
+                <tr>
+                  <th className="px-6 py-4 font-semibold">Name</th>
+                  <th className="px-6 py-4 font-semibold">Email</th>
+                  <th className="px-6 py-4 font-semibold">Role</th>
+                  <th className="px-6 py-4 font-semibold">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+
+              <tbody className="divide-y divide-[#F0DDE4]">
+                {recentUsers.map((user) => (
+                  <tr key={user._id}>
+                    <td className="px-6 py-4 font-semibold text-[#292126]">
+                      {user.name}
+                    </td>
+
+                    <td className="px-6 py-4 text-[#786B72]">{user.email}</td>
+
+                    <td className="px-6 py-4 capitalize text-[#786B72]">
+                      {user.role}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          user.isBlocked
+                            ? "bg-red-100 text-red-700"
+                            : "bg-green-100 text-green-700"
+                        }`}
+                      >
+                        {user.isBlocked ? "Blocked" : "Active"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Pending Menu Approvals */}
@@ -283,32 +302,40 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
 
-        <div className="divide-y divide-[#F0DDE4]">
-          {pendingItems.map((item) => (
-            <div
-              key={item.name}
-              className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center sm:px-6"
-            >
-              <div>
-                <h3 className="font-semibold text-[#292126]">{item.name}</h3>
+        {pendingItems.length === 0 ? (
+          <p className="p-10 text-center text-sm text-[#786B72]">
+            No menu items are waiting for approval.
+          </p>
+        ) : (
+          <div className="divide-y divide-[#F0DDE4]">
+            {pendingItems.map((item) => (
+              <div
+                key={item._id}
+                className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center sm:px-6"
+              >
+                <div>
+                  <h3 className="font-semibold text-[#292126]">
+                    {item.itemName}
+                  </h3>
 
-                <p className="mt-1 text-sm text-[#786B72]">
-                  {item.vendor} · {item.category}
-                </p>
+                  <p className="mt-1 text-sm text-[#786B72]">
+                    {item.vendorName} · {item.category}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 sm:justify-end">
+                  <span className="font-semibold text-[#292126]">
+                    ৳{item.price}
+                  </span>
+
+                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                    Pending
+                  </span>
+                </div>
               </div>
-
-              <div className="flex items-center justify-between gap-4 sm:justify-end">
-                <span className="font-semibold text-[#292126]">
-                  ৳{item.price}
-                </span>
-
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                  Pending
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );

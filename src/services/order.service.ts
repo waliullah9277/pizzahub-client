@@ -1,4 +1,4 @@
-import { API_URL } from "@/lib/api";
+import { API_URL, getAuthHeaders } from "@/lib/api";
 
 export interface CreateOrderData {
   itemId: string;
@@ -20,8 +20,8 @@ export const createOrder = async (
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      ...(await getAuthHeaders()),
     },
-    credentials: "include",
     body: JSON.stringify(orderData),
   });
 
@@ -63,7 +63,8 @@ interface MyOrdersResponse {
 export const getMyOrders = async (): Promise<MyOrdersResponse> => {
   const response = await fetch(`${API_URL}/orders/my-orders`, {
     method: "GET",
-    credentials: "include",
+    headers: await getAuthHeaders(),
+    cache: "no-store",
   });
 
   const data: MyOrdersResponse = await response.json();
@@ -85,7 +86,7 @@ export const cancelOrder = async (
 ): Promise<CancelOrderResponse> => {
   const response = await fetch(`${API_URL}/orders/${orderId}/cancel`, {
     method: "PATCH",
-    credentials: "include",
+    headers: await getAuthHeaders(),
   });
 
   const data: CancelOrderResponse = await response.json();
@@ -130,7 +131,8 @@ interface VendorOrdersResponse {
 export const getVendorOrders = async (): Promise<VendorOrdersResponse> => {
   const response = await fetch(`${API_URL}/vendor/orders`, {
     method: "GET",
-    credentials: "include",
+    headers: await getAuthHeaders(),
+    cache: "no-store",
   });
 
   const data: VendorOrdersResponse = await response.json();
@@ -141,7 +143,6 @@ export const getVendorOrders = async (): Promise<VendorOrdersResponse> => {
 
   return data;
 };
-
 
 interface UpdateOrderStatusResponse {
   success: boolean;
@@ -156,8 +157,8 @@ export const updateVendorOrderStatus = async (
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
+      ...(await getAuthHeaders()),
     },
-    credentials: "include",
     body: JSON.stringify({ status }),
   });
 
@@ -169,7 +170,6 @@ export const updateVendorOrderStatus = async (
 
   return data;
 };
-
 
 export interface VendorDashboardStats {
   totalMenuItems: number;
@@ -191,14 +191,17 @@ export const getVendorDashboardStats =
   async (): Promise<VendorDashboardResponse> => {
     const response = await fetch(`${API_URL}/vendor/dashboard/stats`, {
       method: "GET",
-      credentials: "include",
+      headers: await getAuthHeaders(),
       cache: "no-store",
     });
 
-    const data: VendorDashboardResponse = await response.json();
+    const data: VendorDashboardResponse & { message?: string } =
+      await response.json();
 
     if (!response.ok || !data.success) {
-      throw new Error("Failed to retrieve vendor dashboard statistics.");
+      throw new Error(
+        data.message || "Failed to retrieve vendor dashboard statistics.",
+      );
     }
 
     return data;

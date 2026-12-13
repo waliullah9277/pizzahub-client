@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { toast } from "sonner";
+import { Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 
 const LoginPage = () => {
   const router = useRouter();
@@ -28,7 +29,7 @@ const LoginPage = () => {
       });
 
       if (loginError) {
-        throw new Error(loginError.message);
+        throw new Error(loginError.message || "Invalid email or password.");
       }
 
       // Get logged-in user session
@@ -39,8 +40,23 @@ const LoginPage = () => {
         throw new Error("Unable to retrieve your account information.");
       }
 
+      // Blocked users cannot log in
+      const user = session.user as typeof session.user & {
+        isBlocked?: boolean;
+      };
+
+      if (user.isBlocked) {
+        await authClient.signOut();
+
+        throw new Error(
+          "Your account has been blocked. Please contact support.",
+        );
+      }
+
+      toast.success(`Welcome back, ${user.name}!`);
+
       // Redirect based on user role
-      const role = session.user.role;
+      const role = user.role;
 
       if (role === "admin") {
         router.replace("/admin/dashboard");
@@ -52,10 +68,11 @@ const LoginPage = () => {
 
       router.refresh();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Login failed. Please try again.",
-      );
-    } finally {
+      const message =
+        err instanceof Error ? err.message : "Login failed. Please try again.";
+
+      setError(message);
+      toast.error(message);
       setLoading(false);
     }
   };
@@ -82,11 +99,15 @@ const LoginPage = () => {
         <form onSubmit={handleLogin} className="space-y-5">
           {/* Email */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#292126]">
+            <label
+              htmlFor="email"
+              className="mb-2 block text-sm font-semibold text-[#292126]"
+            >
               Email Address
             </label>
 
             <input
+              id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -98,12 +119,16 @@ const LoginPage = () => {
 
           {/* Password */}
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#292126]">
+            <label
+              htmlFor="password"
+              className="mb-2 block text-sm font-semibold text-[#292126]"
+            >
               Password
             </label>
 
             <div className="relative">
               <input
+                id="password"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -125,7 +150,10 @@ const LoginPage = () => {
 
           {/* Error */}
           {error && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 p-3 text-sm text-red-600"
+            >
               {error}
             </p>
           )}
@@ -134,15 +162,16 @@ const LoginPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-[#D70F64] py-3 font-semibold text-white transition hover:bg-[#B90B54] disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#D70F64] py-3 font-semibold text-white transition hover:bg-[#B90B54] disabled:cursor-not-allowed disabled:opacity-60"
           >
+            {loading && <Loader2 size={18} className="animate-spin" />}
             {loading ? "Signing In..." : "Sign In"}
           </button>
         </form>
 
         {/* Register Link */}
         <p className="mt-6 text-center text-sm text-[#786B72]">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
             href="/register"
             className="font-semibold text-[#D70F64] hover:underline"
