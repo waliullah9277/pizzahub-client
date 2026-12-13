@@ -44,6 +44,7 @@ export interface MyOrder {
   message: string;
   status: "pending" | "accepted" | "rejected" | "cancelled";
   createdAt: string;
+  updatedAt?: string;
 
   menuItem: {
     itemName: string;
