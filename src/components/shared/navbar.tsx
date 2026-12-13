@@ -13,6 +13,7 @@ import {
   Settings,
   LogOut,
   ChevronDown,
+  Crown,
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
@@ -34,6 +35,9 @@ const Navbar = () => {
   const [logoutError, setLogoutError] = useState("");
 
   const user = session?.user;
+
+    const isPremium =
+      user?.role === "vendor" && user?.subscriptionPlan === "premium";
 
   const dashboardHref =
     user?.role === "admin"
@@ -176,8 +180,11 @@ const Navbar = () => {
                 )}
 
                 <div className="max-w-32 text-left">
-                  <p className="truncate text-sm font-bold text-foreground">
-                    {user.name}
+                  <p className="flex items-center gap-1 text-sm font-bold text-foreground">
+                    <span className="truncate">{user.name}</span>
+                    {isPremium && (
+                      <Crown size={14} className="shrink-0 text-amber-500" />
+                    )}
                   </p>
                   <p className="text-xs capitalize text-muted-foreground">
                     {user.role}
@@ -274,8 +281,14 @@ const Navbar = () => {
                     )}
 
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-foreground">
-                        {user.name}
+                      <p className="flex items-center gap-1 text-sm font-bold text-foreground">
+                        <span className="truncate">{user.name}</span>
+                        {isPremium && (
+                          <Crown
+                            size={14}
+                            className="shrink-0 text-amber-500"
+                          />
+                        )}
                       </p>
                       <p className="text-xs capitalize text-muted-foreground">
                         {user.role}

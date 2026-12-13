@@ -121,9 +121,29 @@ export const auth = betterAuth({
 
       update: {
         before: async (user) => {
-          // Users cannot change their own role
-          if (user.role !== undefined) {
+          // Users cannot change protected fields through profile updates
+          if (
+            user.role !== undefined ||
+            user.isBlocked !== undefined ||
+            user.subscriptionPlan !== undefined ||
+            user.subscriptionExpiresAt !== undefined
+          ) {
             return false;
+          }
+
+          // Business name cannot be empty
+          if (user.businessName !== undefined) {
+            const businessName = (user.businessName as string).trim();
+
+            if (!businessName) {
+              throw new APIError("BAD_REQUEST", {
+                message: "Business name cannot be empty.",
+              });
+            }
+
+            return {
+              data: { ...user, businessName },
+            };
           }
 
           return {

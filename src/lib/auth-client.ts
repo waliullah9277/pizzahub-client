@@ -21,6 +21,10 @@ export const authClient = createAuthClient({
         businessName: {
           type: "string",
         },
+
+        subscriptionPlan: {
+          type: "string",
+        },
       },
     }),
   ],

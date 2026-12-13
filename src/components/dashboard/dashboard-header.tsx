@@ -2,6 +2,7 @@
 
 import { useSession } from "@/lib/auth-client";
 import { UserRound } from "lucide-react";
+import PremiumBadge from "@/components/shared/premium-badge";
 
 interface DashboardHeaderProps {
   title: string;
@@ -50,8 +51,10 @@ export default function DashboardHeader({
                 {user?.name || "User"}
               </p>
 
-              <p className="text-xs capitalize text-[#786B72]">
+              <p className="flex items-center gap-2 text-xs capitalize text-[#786B72]">
                 {user?.role || "Customer"}
+                {user?.role === "vendor" &&
+                  user?.subscriptionPlan === "premium" && <PremiumBadge />}
               </p>
             </div>
           </>
