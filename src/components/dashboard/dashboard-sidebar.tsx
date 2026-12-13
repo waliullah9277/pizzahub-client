@@ -14,6 +14,7 @@ import {
   UserRound,
   LogOut,
   Pizza,
+  Heart,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
@@ -36,6 +37,11 @@ const sidebarMenus = {
       label: "My Orders",
       href: "/customer/dashboard/my-orders",
       icon: ShoppingBag,
+    },
+    {
+      label: "Favorites",
+      href: "/customer/dashboard/favorites",
+      icon: Heart,
     },
     {
       label: "Profile Settings",

@@ -7,8 +7,8 @@ dns.setServers(["8.8.8.8", "8.8.4.4"]);
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
-import { APIError } from "better-auth/api";
 import { MongoClient } from "mongodb";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 
 // MongoDB connection reuse (Next.js hot reload e bar bar connect na hoy)
 const globalForMongo = globalThis as typeof globalThis & {
@@ -39,6 +39,26 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 6,
     maxPasswordLength: 128,
+  },
+
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-up/email") {
+        return;
+      }
+
+      const password = ctx.body?.password;
+
+      if (
+        typeof password === "string" &&
+        (!/[A-Z]/.test(password) || !/[a-z]/.test(password))
+      ) {
+        throw new APIError("BAD_REQUEST", {
+          message:
+            "Password must contain at least one uppercase and one lowercase letter.",
+        });
+      }
+    }),
   },
 
   // Google Login (Google দিয়ে খোলা account সবসময় customer হয়)

@@ -25,6 +25,7 @@ import {
 import type { MenuItem } from "@/types/menu.types";
 import OrderForm from "@/components/menu/order-form";
 import { createOrder } from "@/services/order.service";
+import FavoriteButton from "@/components/shared/favorite-button";
 
 const emptyRatingSummary: RatingSummary = {
   averageRating: 0,
@@ -280,9 +281,16 @@ export default function MenuDetailsPage() {
               {menuItem.category}
             </span>
 
-            <h1 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">
-              {menuItem.itemName}
-            </h1>
+            <div className="mt-5 flex items-start justify-between gap-4">
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                {menuItem.itemName}
+              </h1>
+
+              <FavoriteButton
+                itemId={menuItem._id}
+                className="shrink-0 border border-[#F0DDE4]"
+              />
+            </div>
 
             <p className="mt-4 text-3xl font-bold text-primary">
               ৳{menuItem.price}

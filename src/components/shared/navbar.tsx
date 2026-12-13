@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   ArrowRight,
   Menu,
@@ -32,12 +33,11 @@ const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
 
   const user = session?.user;
 
-    const isPremium =
-      user?.role === "vendor" && user?.subscriptionPlan === "premium";
+  const isPremium =
+    user?.role === "vendor" && user?.subscriptionPlan === "premium";
 
   const dashboardHref =
     user?.role === "admin"
@@ -58,7 +58,6 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     setLogoutLoading(true);
-    setLogoutError("");
 
     try {
       const { error } = await authClient.signOut();
@@ -67,11 +66,13 @@ const Navbar = () => {
         throw new Error(error.message);
       }
 
+      toast.success("Logged out successfully.");
+
       closeMenus();
-      router.replace("/");
+      router.replace("/login");
       router.refresh();
     } catch (error) {
-      setLogoutError(
+      toast.error(
         error instanceof Error
           ? error.message
           : "Logout failed. Please try again.",
@@ -102,10 +103,6 @@ const Navbar = () => {
       </Link>
 
       <div className="my-2 border-t border-border" />
-
-      {logoutError && (
-        <p className="px-3 py-2 text-xs text-red-600">{logoutError}</p>
-      )}
 
       <button
         type="button"
@@ -168,6 +165,7 @@ const Navbar = () => {
                 aria-expanded={isProfileOpen}
               >
                 {user.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={user.image}
                     alt={user.name}
@@ -218,7 +216,7 @@ const Navbar = () => {
                 href="/register"
                 className="group inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-md"
               >
-                Get Started
+                Sign Up
                 <ArrowRight
                   size={16}
                   className="transition-transform duration-200 group-hover:translate-x-1"
@@ -269,6 +267,7 @@ const Navbar = () => {
                   {/* Mobile User Information */}
                   <div className="flex items-center gap-3 px-3 py-2">
                     {user.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={user.image}
                         alt={user.name}

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import PremiumBadge from "@/components/shared/premium-badge";
+import FavoriteButton from "@/components/shared/favorite-button";
 
 interface MenuCardProps {
   item: MenuItem;
@@ -63,6 +64,11 @@ const MenuCard = ({ item }: MenuCardProps) => {
             {item.location}
           </span>
         </div>
+
+        <FavoriteButton
+          itemId={item._id}
+          className="absolute bottom-4 right-4"
+        />
       </div>
 
       {/* Content Section */}

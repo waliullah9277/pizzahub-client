@@ -6,6 +6,7 @@ import Navbar from "@/components/shared/navbar";
 import "./globals.css";
 import Footer from "@/components/shared/footer";
 import { Toaster } from "sonner";
+import { FavoritesProvider } from "@/components/shared/favorites-provider";
 
 const dmSerif = DM_Serif_Display({
   variable: "--font-heading",
@@ -35,9 +36,11 @@ export default function RootLayout({
       className={`${dmSerif.variable} ${manrope.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <FavoritesProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </FavoritesProvider>
         <Toaster position="top-right" richColors closeButton duration={3000} />
       </body>
     </html>

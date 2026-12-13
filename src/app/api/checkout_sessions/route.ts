@@ -13,6 +13,15 @@ export async function POST() {
     );
   }
 
+
+  if (user.isBlocked) {
+    return NextResponse.json(
+      { message: "Your account has been blocked." },
+      { status: 403 },
+    );
+  }
+
+
   if (user.role !== "vendor") {
     return NextResponse.json(
       { message: "Only vendors can upgrade." },

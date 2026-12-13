@@ -116,22 +116,7 @@ const Footer = () => {
                   Browse Menu
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/login"
-                  className="text-sm text-[#C5B9C0] transition-colors hover:text-[#FFB547]"
-                >
-                  Sign In
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/register"
-                  className="text-sm text-[#C5B9C0] transition-colors hover:text-[#FFB547]"
-                >
-                  Create Account
-                </Link>
-              </li>
+              
             </ul>
           </div>
 

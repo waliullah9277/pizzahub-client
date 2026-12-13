@@ -13,6 +13,7 @@ import {
 import EditMenuModal from "@/components/menu/EditMenuModal";
 import DeleteMenuModal from "@/components/menu/DeleteMenuModal";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 export default function VendorMenuPage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -20,6 +21,7 @@ export default function VendorMenuPage() {
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const router = useRouter();
 
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
@@ -317,6 +319,7 @@ export default function VendorMenuPage() {
                           <button
                             type="button"
                             title="View"
+                            onClick={() => router.push(`/menu/${item._id}`)}
                             className="rounded-lg border border-border p-2 text-muted-foreground hover:text-primary"
                           >
                             <Eye size={16} />
