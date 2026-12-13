@@ -1,30 +1,36 @@
 import "server-only";
 
-// DNS fix: MongoDB Atlas (mongodb+srv) er jonno, shobar upore thakte hobe
-import dns from "node:dns";
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
-
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
-// MongoDB connection reuse (Next.js hot reload e bar bar connect na hoy)
+// ========================================
+// MongoDB Connection (Development + Production)
+// ========================================
+
 const globalForMongo = globalThis as typeof globalThis & {
   mongoClient?: MongoClient;
 };
 
-const client =
-  globalForMongo.mongoClient ?? new MongoClient(process.env.MONGODB_URI!);
+if (!process.env.MONGODB_URI) {
+  throw new Error("MONGODB_URI is not configured.");
+}
 
-if (process.env.NODE_ENV !== "production") {
+const client =
+  globalForMongo.mongoClient ?? new MongoClient(process.env.MONGODB_URI);
+
+if (!globalForMongo.mongoClient) {
   globalForMongo.mongoClient = client;
 }
 
 const db = client.db("pizzahub");
 
+// ========================================
 // Better Auth Configuration
+// ========================================
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -35,11 +41,16 @@ export const auth = betterAuth({
 
   trustedOrigins: [process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"],
 
+  // Email and Password Authentication
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6,
     maxPasswordLength: 128,
   },
+
+  // ========================================
+  // Password Validation
+  // ========================================
 
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
@@ -61,17 +72,26 @@ export const auth = betterAuth({
     }),
   },
 
-  // Google Login (Google দিয়ে খোলা account সবসময় customer হয়)
+  // ========================================
+  // Google Login
+  // Google-created accounts always get customer role
+  // ========================================
+
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID as string,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
       prompt: "select_account",
-      mapProfileToUser: () => ({ role: "customer" }),
+      mapProfileToUser: () => ({
+        role: "customer",
+      }),
     },
   },
 
+  // ========================================
   // User Information
+  // ========================================
+
   user: {
     modelName: "users",
 
@@ -109,12 +129,16 @@ export const auth = betterAuth({
     },
   },
 
-  // Validate User Information
+  // ========================================
+  // User Creation Validation
+  // ========================================
+
   databaseHooks: {
     user: {
       create: {
         before: async (user) => {
           const role = (user.role as string | undefined) || "customer";
+
           const businessName = (
             user.businessName as string | undefined
           )?.trim();
@@ -149,9 +173,13 @@ export const auth = betterAuth({
         },
       },
 
+      // ========================================
+      // User Update Validation
+      // ========================================
+
       update: {
         before: async (user) => {
-          // Users cannot change protected fields through profile updates
+          // Prevent users from changing protected fields
           if (
             user.role !== undefined ||
             user.isBlocked !== undefined ||
@@ -161,7 +189,7 @@ export const auth = betterAuth({
             return false;
           }
 
-          // Business name cannot be empty
+          // Validate business name
           if (user.businessName !== undefined) {
             const businessName = (user.businessName as string).trim();
 
@@ -172,7 +200,10 @@ export const auth = betterAuth({
             }
 
             return {
-              data: { ...user, businessName },
+              data: {
+                ...user,
+                businessName,
+              },
             };
           }
 
@@ -181,7 +212,10 @@ export const auth = betterAuth({
           };
         },
 
-        // Business name বদলালে ওই vendor এর সব menu item এর নামও বদলে দেওয়া
+        // ========================================
+        // Sync Vendor Name With Menu Items
+        // ========================================
+
         after: async (user) => {
           const updated = user as {
             id?: string;
@@ -190,18 +224,25 @@ export const auth = betterAuth({
           };
 
           if (updated.role === "vendor" && updated.id && updated.businessName) {
-            await db
-              .collection("menuItems")
-              .updateMany(
-                { vendorId: String(updated.id) },
-                { $set: { vendorName: updated.businessName } },
-              );
+            await db.collection("menuItems").updateMany(
+              {
+                vendorId: String(updated.id),
+              },
+              {
+                $set: {
+                  vendorName: updated.businessName,
+                },
+              },
+            );
           }
         },
       },
     },
   },
 
+  // ========================================
   // JWT Plugin
+  // ========================================
+
   plugins: [jwt()],
 });
