@@ -19,10 +19,40 @@ const manrope = Manrope({
   subsets: ["latin"],
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "PizzaHub | Pizza Ordering & Delivery",
+  metadataBase: new URL(appUrl),
+  title: {
+    default: "PizzaHub | Fresh Pizza from Local Restaurants",
+    template: "%s | PizzaHub",
+  },
   description:
-    "Discover delicious pizzas from local restaurants and get them delivered fresh to your door with PizzaHub.",
+    "Discover delicious pizzas from local restaurants, explore menus, and enjoy fresh pizza with PizzaHub.",
+  applicationName: "PizzaHub",
+  alternates: { canonical: "/" },
+  keywords: [
+    "PizzaHub",
+    "pizza ordering",
+    "online pizza menu",
+    "local pizza restaurants",
+    "pizza delivery",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: "PizzaHub",
+    title: "PizzaHub | Fresh Pizza from Local Restaurants",
+    description:
+      "Discover delicious pizzas from local restaurants, explore menus, and enjoy fresh pizza with PizzaHub.",
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PizzaHub | Fresh Pizza from Local Restaurants",
+    description:
+      "Discover delicious pizzas from local restaurants, explore menus, and enjoy fresh pizza with PizzaHub.",
+  },
 };
 
 export default function RootLayout({

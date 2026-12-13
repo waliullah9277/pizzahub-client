@@ -4,11 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
-
 import { toast } from "sonner";
 import { uploadMenuImage, createMenuItem } from "@/services/menu.service";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 const categories = [
   "Classic Pizzas",
@@ -19,17 +16,18 @@ const categories = [
   "Beverages & Desserts",
 ];
 
+const initialFormData = {
+  itemName: "",
+  category: "",
+  description: "",
+  price: "",
+  location: "",
+};
+
 export default function AddMenuPage() {
   const router = useRouter();
 
-  const [formData, setFormData] = useState({
-    itemName: "",
-    category: "",
-    description: "",
-    price: "",
-    location: "",
-  });
-
+  const [formData, setFormData] = useState(initialFormData);
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,10 +39,10 @@ export default function AddMenuPage() {
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >,
   ) => {
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,6 +68,8 @@ export default function AddMenuPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (loading) return;
+
     setLoading(true);
     setError("");
     setMessage("");
@@ -82,7 +82,7 @@ export default function AddMenuPage() {
       // Upload image to ImgBB
       const imageUrl = await uploadMenuImage(image);
 
-      // Save pizza information
+      // Create menu item
       const menuResult = await createMenuItem({
         ...formData,
         price: Number(formData.price),
@@ -92,27 +92,30 @@ export default function AddMenuPage() {
       setMessage(menuResult.message);
       toast.success(menuResult.message);
 
-      setFormData({
-        itemName: "",
-        category: "",
-        description: "",
-        price: "",
-        location: "",
-      });
-
+      setFormData(initialFormData);
       setImage(null);
       setPreview("");
 
-      setTimeout(() => {
-        router.push("/vendor/dashboard");
-      }, 1500);
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Something went wrong.";
+      router.push("/vendor/dashboard");
+    } catch (err: unknown) {
+      const apiError = err as {
+        message?: string;
+        code?: string;
+        upgradeRequired?: boolean;
+      };
 
-      // Free plan এর limit শেষ হলে সোজা Subscription পেজে পাঠানো
-      if (errorMessage.includes("Free plan allows only 3")) {
-        toast.error(errorMessage);
+      const errorMessage = apiError?.message || "Something went wrong.";
+
+      // Redirect when Free Plan limit is reached
+      const requiresPremium =
+        apiError?.upgradeRequired === true ||
+        apiError?.code === "PREMIUM_REQUIRED" ||
+        errorMessage.includes("PREMIUM_REQUIRED") ||
+        errorMessage.includes("Free plan limit of 3 menu items");
+
+      if (requiresPremium) {
+        toast.error("Free plan limit reached! Please upgrade to Premium.");
+
         router.push("/vendor/dashboard/subscription");
         return;
       }

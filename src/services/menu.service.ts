@@ -48,7 +48,10 @@ interface CreateMenuResponse {
   success: boolean;
   message: string;
   insertedId?: string;
+  code?: string;
+  upgradeRequired?: boolean;
 }
+
 
 export const createMenuItem = async (menuData: {
   itemName: string;
@@ -70,11 +73,20 @@ export const createMenuItem = async (menuData: {
   const data: CreateMenuResponse = await response.json();
 
   if (!response.ok || !data.success) {
-    throw new Error(data.message || "Failed to add pizza.");
+    const error = new Error(data.message || "Failed to add pizza.") as Error & {
+      code?: string;
+      upgradeRequired?: boolean;
+    };
+
+    error.code = data.code;
+    error.upgradeRequired = data.upgradeRequired;
+
+    throw error;
   }
 
   return data;
 };
+
 
 // Get all approved and active menu items (public, token lagbe na)
 export const getAllMenuItems = async (
