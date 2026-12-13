@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import DashboardLayout from "@/components/dashboard/dashboard-layout";
+import OrderDetailsDialog from "@/components/orders/order-details-dialog";
 import {
   getMyOrders,
   cancelOrder,
@@ -17,6 +18,7 @@ import {
   Filter,
   ArrowLeft,
   XCircle,
+  Eye,
 } from "lucide-react";
 
 const filters = [
@@ -43,6 +45,7 @@ export default function MyOrdersPage() {
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(
     null,
   );
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -67,6 +70,10 @@ export default function MyOrdersPage() {
     return orders.filter((order) => order.status === selectedFilter);
   }, [orders, selectedFilter]);
 
+  // Always read the latest order data, so the modal updates after cancel
+  const selectedOrder =
+    orders.find((order) => order._id === selectedOrderId) ?? null;
+
   const handleCancelOrder = async (orderId: string) => {
     try {
       setCancellingOrderId(orderId);
@@ -75,7 +82,13 @@ export default function MyOrdersPage() {
 
       setOrders((previousOrders) =>
         previousOrders.map((order) =>
-          order._id === orderId ? { ...order, status: "cancelled" } : order,
+          order._id === orderId
+            ? {
+                ...order,
+                status: "cancelled",
+                updatedAt: new Date().toISOString(),
+              }
+            : order,
         ),
       );
 
@@ -97,7 +110,7 @@ export default function MyOrdersPage() {
     >
       {/* Back to Dashboard */}
       <Link
-        href="/dashboard/customer"
+        href="/customer/dashboard"
         className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[#786B72] transition hover:text-[#D70F64]"
       >
         <ArrowLeft size={16} />
@@ -251,24 +264,41 @@ export default function MyOrdersPage() {
                   </p>
                 </div>
 
-                {order.status === "pending" && (
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => handleCancelOrder(order._id)}
-                    disabled={cancellingOrderId === order._id}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={() => setSelectedOrderId(order._id)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#F0DDE4] bg-white px-4 py-2.5 text-sm font-semibold text-[#292126] transition hover:bg-[#FCE8EF] hover:text-[#D70F64]"
                   >
-                    <XCircle size={16} />
-                    {cancellingOrderId === order._id
-                      ? "Cancelling..."
-                      : "Cancel Order"}
+                    <Eye size={16} />
+                    View Details
                   </button>
-                )}
+
+                  {order.status === "pending" && (
+                    <button
+                      type="button"
+                      onClick={() => handleCancelOrder(order._id)}
+                      disabled={cancellingOrderId === order._id}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <XCircle size={16} />
+                      {cancellingOrderId === order._id
+                        ? "Cancelling..."
+                        : "Cancel Order"}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           ))
         )}
       </div>
+
+      {/* Order Details and Timeline */}
+      <OrderDetailsDialog
+        order={selectedOrder}
+        onClose={() => setSelectedOrderId(null)}
+      />
     </DashboardLayout>
   );
 }
