@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { User, Store, Eye, EyeOff, Upload, Loader2 } from "lucide-react";
-import { uploadMenuImage } from "@/services/menu.service";
+import { uploadProfileImage } from "@/services/profile.service";
 
 const RegisterPage = () => {
   const router = useRouter();
@@ -69,19 +69,11 @@ const RegisterPage = () => {
     setLoading(true);
 
     try {
-      let imageUrl = "";
-
-      // Upload profile image
-      if (image) {
-        imageUrl = await uploadMenuImage(image);
-      }
-
-      // Create account
+      // Create account (image upload needs a logged-in user, so it comes after)
       const { error: signupError } = await authClient.signUp.email({
         name: name.trim(),
         email: email.trim(),
         password,
-        image: imageUrl || undefined,
         role,
         businessName: role === "vendor" ? businessName.trim() : "",
       });
@@ -90,7 +82,23 @@ const RegisterPage = () => {
         throw new Error(signupError.message);
       }
 
-      router.push("/");
+      // Optional profile image
+      if (image) {
+        try {
+          const imageUrl = await uploadProfileImage(image);
+          await authClient.updateUser({ image: imageUrl });
+        } catch {
+          toast.warning(
+            "Account created, but the image upload failed. You can add it from Profile Settings.",
+          );
+        }
+      }
+
+      toast.success("Account created successfully!");
+
+      router.push(
+        role === "vendor" ? "/vendor/dashboard" : "/customer/dashboard",
+      );
       router.refresh();
     } catch (err) {
       setError(
