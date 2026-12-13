@@ -47,9 +47,55 @@ export const checkoutVerify = async (sessionId: string) => {
     throw new Error(data.message || "Payment verification failed.");
   }
 
-    return data as {
-      success: boolean;
-      already?: boolean;
-      message?: string;
-    } & Partial<PaymentReceipt>;
+  return data as {
+    success: boolean;
+    already?: boolean;
+    message?: string;
+  } & Partial<PaymentReceipt>;
 };
+
+export interface SubscriptionInfo {
+  plan: string;
+  expiresAt: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export const getSubscription = async (): Promise<SubscriptionInfo> => {
+  const response = await fetch(`${API_URL}/vendor/subscription`, {
+    method: "GET",
+    headers: await getAuthHeaders(),
+    cache: "no-store",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to load subscription.");
+  }
+
+  return data.subscription;
+};
+
+const changeAutoRenewal = async (action: "cancel" | "resume") => {
+  const response = await fetch(`${API_URL}/vendor/subscription/${action}`, {
+    method: "POST",
+    headers: await getAuthHeaders(),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Failed to update subscription.");
+  }
+
+  return data as {
+    success: boolean;
+    message: string;
+    expiresAt: string | null;
+    cancelAtPeriodEnd: boolean;
+  };
+};
+
+export const cancelSubscription = () => changeAutoRenewal("cancel");
+
+export const resumeSubscription = () => changeAutoRenewal("resume");
