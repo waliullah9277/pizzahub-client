@@ -1,10 +1,14 @@
 import "server-only";
 
+import dns from "node:dns";
+
+
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 // ========================================
 // MongoDB Connection (Development + Production)
@@ -19,7 +23,12 @@ if (!process.env.MONGODB_URI) {
 }
 
 const client =
-  globalForMongo.mongoClient ?? new MongoClient(process.env.MONGODB_URI);
+  globalForMongo.mongoClient ??
+  new MongoClient(process.env.MONGODB_URI, {
+    maxPoolSize: 10,
+    minPoolSize: 0,
+    serverSelectionTimeoutMS: 10000,
+  });
 
 if (!globalForMongo.mongoClient) {
   globalForMongo.mongoClient = client;
