@@ -180,6 +180,24 @@ export const auth = betterAuth({
             data: user,
           };
         },
+
+        // Business name বদলালে ওই vendor এর সব menu item এর নামও বদলে দেওয়া
+        after: async (user) => {
+          const updated = user as {
+            id?: string;
+            role?: string;
+            businessName?: string;
+          };
+
+          if (updated.role === "vendor" && updated.id && updated.businessName) {
+            await db
+              .collection("menuItems")
+              .updateMany(
+                { vendorId: String(updated.id) },
+                { $set: { vendorName: updated.businessName } },
+              );
+          }
+        },
       },
     },
   },

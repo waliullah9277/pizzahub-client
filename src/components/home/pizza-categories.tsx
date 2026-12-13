@@ -18,7 +18,7 @@ const categories = [
     name: "Vegetarian Pizzas",
     value: "Vegetarian Pizzas",
     image:
-      "https://images.unsplash.com/photo-1511689914224-e8f9c8d6e4a3?auto=format&fit=crop&w=600&q=85",
+      "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop&q=85",
   },
   {
     id: 3,
