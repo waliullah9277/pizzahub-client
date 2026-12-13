@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { getAllMenuItems } from "@/services/menu.service";
 import type { MenuItem } from "@/types/menu.types";
 import MenuCard from "@/components/menu/menu-card";
+import FadeIn from "@/components/shared/fade-in";
 
 const FeaturedPizzas = () => {
   const [items, setItems] = useState<MenuItem[]>([]);
@@ -46,33 +47,35 @@ const FeaturedPizzas = () => {
     <section className="bg-background py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
-        <div className="mb-12 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-primary">
-              Our Selection
-            </span>
+        <FadeIn>
+          <div className="mb-12 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-[0.2em] text-primary">
+                Our Selection
+              </span>
 
-            <h2 className="mt-3 font-heading text-4xl leading-tight text-foreground sm:text-5xl">
-              Featured <span className="text-primary">Pizzas</span>
-            </h2>
+              <h2 className="mt-3 font-heading text-4xl leading-tight text-foreground sm:text-5xl">
+                Featured <span className="text-primary">Pizzas</span>
+              </h2>
 
-            <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-              Explore some of the delicious favorites from our restaurant
-              partners. Your next craving starts here.
-            </p>
+              <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
+                Explore some of the delicious favorites from our restaurant
+                partners. Your next craving starts here.
+              </p>
+            </div>
+
+            <Link
+              href="/menu"
+              className="group inline-flex w-fit items-center gap-2 text-sm font-extrabold text-primary transition-colors hover:text-primary/75"
+            >
+              View All Pizzas
+              <ArrowUpRight
+                size={18}
+                className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
+              />
+            </Link>
           </div>
-
-          <Link
-            href="/menu"
-            className="group inline-flex w-fit items-center gap-2 text-sm font-extrabold text-primary transition-colors hover:text-primary/75"
-          >
-            View All Pizzas
-            <ArrowUpRight
-              size={18}
-              className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-            />
-          </Link>
-        </div>
+        </FadeIn>
 
         {/* Loading */}
         {loading && (
@@ -114,23 +117,27 @@ const FeaturedPizzas = () => {
 
         {/* Pizza Cards */}
         {!loading && !error && items.length > 0 && (
-          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => (
-              <MenuCard key={item._id} item={item} />
-            ))}
-          </div>
+          <FadeIn>
+            <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((item) => (
+                <MenuCard key={item._id} item={item} />
+              ))}
+            </div>
+          </FadeIn>
         )}
 
         {/* Bottom CTA */}
-        <div className="mt-12 text-center">
-          <Link
-            href="/menu"
-            className="inline-flex items-center gap-2 rounded-xl border border-border px-7 py-3.5 text-sm font-extrabold text-foreground transition-all hover:border-primary hover:bg-primary hover:text-white"
-          >
-            Explore Full Menu
-            <ArrowUpRight size={17} />
-          </Link>
-        </div>
+        <FadeIn>
+          <div className="mt-12 text-center">
+            <Link
+              href="/menu"
+              className="inline-flex items-center gap-2 rounded-xl border border-border px-7 py-3.5 text-sm font-extrabold text-foreground transition-all hover:border-primary hover:bg-primary hover:text-white"
+            >
+              Explore Full Menu
+              <ArrowUpRight size={17} />
+            </Link>
+          </div>
+        </FadeIn>
       </div>
     </section>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import FadeIn from "@/components/shared/fade-in";
 
 const categories = [
   {
@@ -17,7 +18,7 @@ const categories = [
     name: "Vegetarian Pizzas",
     value: "Vegetarian Pizzas",
     image:
-      "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop&q=85",
+      "https://images.unsplash.com/photo-1511689914224-e8f9c8d6e4a3?auto=format&fit=crop&w=600&q=85",
   },
   {
     id: 3,
@@ -29,7 +30,7 @@ const categories = [
   {
     id: 4,
     name: "Specialty & Gourmet",
-    value: "Specialty & Gourmet",
+    value: "Specialty/Gourmet",
     image:
       "https://images.unsplash.com/photo-1604382355076-af4b0eb60143?auto=format&fit=crop&w=600&q=85",
   },
@@ -89,40 +90,44 @@ const PizzaCategories = () => {
   return (
     <section className="bg-background pt-10 pb-12 sm:pt-14 sm:pb-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-7">
-          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary">
-            Explore Our Menu
-          </p>
+        <FadeIn>
+          <div className="mb-7">
+            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-primary">
+              Explore Our Menu
+            </p>
 
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
-                Browse by <span className="text-primary">Category</span>
-              </h2>
-              <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-                Find exactly what you're craving.
-              </p>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
+                  Browse by <span className="text-primary">Category</span>
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+                  Find exactly what you're craving.
+                </p>
+              </div>
+
+              <Link
+                href="/menu"
+                className="group inline-flex items-center gap-2 text-sm font-bold text-primary hover:text-primary/75"
+              >
+                View All
+                <ArrowUpRight
+                  size={17}
+                  className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                />
+              </Link>
             </div>
-
-            <Link
-              href="/menu"
-              className="group inline-flex items-center gap-2 text-sm font-bold text-primary hover:text-primary/75"
-            >
-              View All
-              <ArrowUpRight
-                size={17}
-                className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              />
-            </Link>
           </div>
-        </div>
+        </FadeIn>
 
         {/* Desktop: Six categories in one row */}
-        <div className="hidden grid-cols-6 gap-4 sm:grid">
-          {categories.map((category) => (
-            <CategoryCard key={category.id} category={category} />
-          ))}
-        </div>
+        <FadeIn className="hidden sm:block">
+          <div className="grid grid-cols-6 gap-4">
+            {categories.map((category) => (
+              <CategoryCard key={category.id} category={category} />
+            ))}
+          </div>
+        </FadeIn>
 
         {/* Mobile: Automatic Carousel */}
         <div className="overflow-hidden sm:hidden">
