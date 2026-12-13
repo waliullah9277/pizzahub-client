@@ -1,5 +1,10 @@
 import { API_URL, getAuthHeaders } from "@/lib/api";
-import type { MenuItem, MenuItemsResponse } from "@/types/menu.types";
+import type {
+  MenuItem,
+  MenuItemsResponse,
+  PublicMenuParams,
+  PublicMenuResponse,
+} from "@/types/menu.types";
 
 // Get vendor's own menu items
 export const getMyMenuItems = async (): Promise<MenuItemsResponse> => {
@@ -72,13 +77,26 @@ export const createMenuItem = async (menuData: {
 };
 
 // Get all approved and active menu items (public, token lagbe na)
-export const getAllMenuItems = async (): Promise<MenuItemsResponse> => {
-  const response = await fetch(`${API_URL}/menu`, {
+export const getAllMenuItems = async (
+  params: PublicMenuParams = {},
+): Promise<PublicMenuResponse> => {
+  const query = new URLSearchParams();
+
+  if (params.search?.trim()) query.set("search", params.search.trim());
+  if (params.category && params.category !== "All")
+    query.set("category", params.category);
+  if (params.location && params.location !== "All")
+    query.set("location", params.location);
+  if (params.sort) query.set("sort", params.sort);
+  if (params.limit) query.set("limit", String(params.limit));
+  if (params.featured) query.set("featured", "true");
+
+  const response = await fetch(`${API_URL}/menu?${query.toString()}`, {
     method: "GET",
     cache: "no-store",
   });
 
-  const data: MenuItemsResponse = await response.json();
+  const data: PublicMenuResponse = await response.json();
 
   if (!response.ok || !data.success) {
     throw new Error("Failed to fetch menu items.");

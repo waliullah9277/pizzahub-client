@@ -110,6 +110,13 @@ export default function AddMenuPage() {
       const errorMessage =
         err instanceof Error ? err.message : "Something went wrong.";
 
+      // Free plan এর limit শেষ হলে সোজা Subscription পেজে পাঠানো
+      if (errorMessage.includes("Free plan allows only 3")) {
+        toast.error(errorMessage);
+        router.push("/vendor/dashboard/subscription");
+        return;
+      }
+
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {

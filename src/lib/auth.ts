@@ -41,6 +41,16 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
   },
 
+  // Google Login (Google দিয়ে খোলা account সবসময় customer হয়)
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+      prompt: "select_account",
+      mapProfileToUser: () => ({ role: "customer" }),
+    },
+  },
+
   // User Information
   user: {
     modelName: "users",

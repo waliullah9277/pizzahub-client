@@ -1,76 +1,47 @@
-import Link from "next/link";
-import { ArrowUpRight, MapPin } from "lucide-react";
+"use client";
 
-const featuredPizzas = [
-  {
-    id: 1,
-    name: "Margherita Classic",
-    category: "Classic Pizza",
-    price: 450,
-    restaurant: "Pizza Palace",
-    location: "Dhanmondi, Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=85",
-    tag: "Classic Favorite",
-  },
-  {
-    id: 2,
-    name: "Pepperoni Feast",
-    category: "Meat Lovers",
-    price: 650,
-    restaurant: "Italian Oven",
-    location: "Banani, Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1628840042765-356cda07504e?auto=format&fit=crop&w=800&q=85",
-    tag: "Popular",
-  },
-  {
-    id: 3,
-    name: "Veggie Delight",
-    category: "Vegetarian Pizza",
-    price: 520,
-    restaurant: "Green Slice",
-    location: "Uttara, Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1511689914224-e8f9c8d6e4a3?auto=format&fit=crop&w=800&q=85",
-    tag: "Fresh Choice",
-  },
-  {
-    id: 4,
-    name: "BBQ Chicken",
-    category: "Specialty Pizza",
-    price: 690,
-    restaurant: "Pizza Corner",
-    location: "Mirpur, Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1604382355076-af4b0eb60143?auto=format&fit=crop&w=800&q=85",
-    tag: "Chef's Choice",
-  },
-  {
-    id: 5,
-    name: "Four Cheese Pizza",
-    category: "Specialty Pizza",
-    price: 720,
-    restaurant: "Cheese Factory",
-    location: "Gulshan, Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=800&q=85",
-    tag: "Rich & Creamy",
-  },
-  {
-    id: 6,
-    name: "Spicy Chicken",
-    category: "Meat Lovers",
-    price: 590,
-    restaurant: "Fire Crust",
-    location: "Bashundhara, Dhaka",
-    image:
-      "https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?auto=format&fit=crop&w=800&q=85",
-    tag: "Spicy Favorite",
-  },
-];
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+
+import { getAllMenuItems } from "@/services/menu.service";
+import type { MenuItem } from "@/types/menu.types";
+import MenuCard from "@/components/menu/menu-card";
 
 const FeaturedPizzas = () => {
+  const [items, setItems] = useState<MenuItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    let ignore = false;
+
+    const fetchFeatured = async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        const result = await getAllMenuItems({ featured: true, limit: 6 });
+        if (!ignore) setItems(result.menuItems);
+      } catch (err) {
+        if (!ignore) {
+          setError(
+            err instanceof Error ? err.message : "Something went wrong.",
+          );
+        }
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    fetchFeatured();
+
+    return () => {
+      ignore = true;
+    };
+  }, [retryKey]);
+
   return (
     <section className="bg-background py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -103,65 +74,52 @@ const FeaturedPizzas = () => {
           </Link>
         </div>
 
-        {/* Pizza Cards */}
-        <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredPizzas.map((pizza) => (
-            <article
-              key={pizza.id}
-              className="group overflow-hidden rounded-3xl border border-border/70 bg-card transition-all duration-300 hover:-translate-y-2 hover:border-primary/20 hover:shadow-xl hover:shadow-primary/5"
+        {/* Loading */}
+        {loading && (
+          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div
+                key={n}
+                className="h-[470px] animate-pulse rounded-[22px] bg-secondary"
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Error */}
+        {!loading && error && (
+          <div className="rounded-2xl border border-red-100 bg-red-50 px-5 py-12 text-center">
+            <p className="text-sm font-semibold text-red-600">{error}</p>
+            <button
+              type="button"
+              onClick={() => setRetryKey((key) => key + 1)}
+              className="mt-4 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90"
             >
-              {/* Image */}
-              <div className="relative h-60 overflow-hidden bg-secondary">
-                <div
-                  className="h-full w-full bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                  style={{
-                    backgroundImage: `url("${pizza.image}")`,
-                  }}
-                />
+              Try Again
+            </button>
+          </div>
+        )}
 
-                <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold text-primary shadow-sm backdrop-blur">
-                  {pizza.tag}
-                </span>
+        {/* Empty */}
+        {!loading && !error && items.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-14 text-center">
+            <p className="font-heading text-2xl text-foreground">
+              No pizzas available yet
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Fresh pizzas from our restaurant partners will appear here soon.
+            </p>
+          </div>
+        )}
 
-                <span className="absolute bottom-4 right-4 rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-foreground shadow-lg">
-                  ৳{pizza.price}
-                </span>
-              </div>
-
-              {/* Content */}
-              <div className="p-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                  {pizza.category}
-                </p>
-
-                <h3 className="mt-2 font-heading text-2xl text-foreground transition-colors group-hover:text-primary">
-                  {pizza.name}
-                </h3>
-
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-foreground">
-                      {pizza.restaurant}
-                    </p>
-
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <MapPin size={14} className="shrink-0 text-primary" />
-                      {pizza.location}
-                    </p>
-                  </div>
-
-                  <Link
-                    href="/menu"
-                    aria-label={`Explore ${pizza.name}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary transition-all duration-300 hover:bg-primary hover:text-white"
-                  >
-                    <ArrowUpRight size={20} />
-                  </Link>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+        {/* Pizza Cards */}
+        {!loading && !error && items.length > 0 && (
+          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((item) => (
+              <MenuCard key={item._id} item={item} />
+            ))}
+          </div>
+        )}
 
         {/* Bottom CTA */}
         <div className="mt-12 text-center">

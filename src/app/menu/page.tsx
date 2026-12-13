@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Search,
   MapPin,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { getAllMenuItems } from "@/services/menu.service";
-import type { MenuItem } from "@/types/menu.types";
+import type { MenuItem, PublicMenuParams } from "@/types/menu.types";
 import MenuCard from "@/components/menu/menu-card";
 
 const categories = [
@@ -24,91 +25,90 @@ const categories = [
   "Beverages & Desserts",
 ];
 
-const MenuPage = () => {
+const MenuContent = () => {
+  // Homepage category card theke ashle /menu?category=... URL e thake
+  const searchParams = useSearchParams();
+  const initialCategory = searchParams.get("category");
+
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [locations, setLocations] = useState<string[]>([]);
+
+  const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState(
+    initialCategory && categories.includes(initialCategory)
+      ? initialCategory
+      : "All",
+  );
   const [selectedLocation, setSelectedLocation] = useState("All");
-  const [sortOrder, setSortOrder] = useState("oldest");
+  const [sortOrder, setSortOrder] =
+    useState<NonNullable<PublicMenuParams["sort"]>>("newest");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
-  // Fetch Menu Items
+  // Type korar 400ms pore search hobe
   useEffect(() => {
+    const timer = setTimeout(() => setSearchTerm(searchInput), 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Server theke data ana (search, filter, sort server e hoy)
+  useEffect(() => {
+    let ignore = false;
+
     const fetchMenuItems = async () => {
+      setLoading(true);
+      setError("");
+
       try {
-        const result = await getAllMenuItems();
+        const result = await getAllMenuItems({
+          search: searchTerm,
+          category: selectedCategory,
+          location: selectedLocation,
+          sort: sortOrder,
+        });
+
+        if (ignore) return;
+
         setMenuItems(result.menuItems);
+        setLocations(result.locations);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong.");
+        if (!ignore) {
+          setError(
+            err instanceof Error ? err.message : "Something went wrong.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     };
 
     fetchMenuItems();
-  }, []);
 
-  // Get Unique Locations
-  const locations = useMemo(() => {
-    return [
-      "All",
-      ...new Set(menuItems.map((item) => item.location).filter(Boolean)),
-    ];
-  }, [menuItems]);
-
-  // Search, Category Filter, Location Filter and Sorting
-  const filteredMenuItems = useMemo(() => {
-    let result = menuItems.filter((item) => {
-      const search = searchTerm.trim().toLowerCase();
-
-      const matchesSearch =
-        item.itemName.toLowerCase().includes(search) ||
-        item.description.toLowerCase().includes(search) ||
-        item.vendorName.toLowerCase().includes(search);
-
-      const matchesCategory =
-        selectedCategory === "All" || item.category === selectedCategory;
-
-      const matchesLocation =
-        selectedLocation === "All" || item.location === selectedLocation;
-
-      return matchesSearch && matchesCategory && matchesLocation;
-    });
-
-    if (sortOrder === "oldest") {
-      result.sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-      );
-    } else if (sortOrder === "newest") {
-      result.sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-    } else if (sortOrder === "low-to-high") {
-      result.sort((a, b) => a.price - b.price);
-    } else if (sortOrder === "high-to-low") {
-      result.sort((a, b) => b.price - a.price);
-    }
-
-    return result;
-  }, [menuItems, searchTerm, selectedCategory, selectedLocation, sortOrder]);
+    // Purono request er response notun response ke overwrite korbe na
+    return () => {
+      ignore = true;
+    };
+  }, [searchTerm, selectedCategory, selectedLocation, sortOrder, retryKey]);
 
   // Clear Filters
   const clearFilters = () => {
+    setSearchInput("");
     setSearchTerm("");
     setSelectedCategory("All");
     setSelectedLocation("All");
-    setSortOrder("oldest");
+    setSortOrder("newest");
   };
 
   const hasActiveFilters =
-    searchTerm !== "" ||
+    searchInput !== "" ||
     selectedCategory !== "All" ||
     selectedLocation !== "All" ||
-    sortOrder !== "oldest";
+    sortOrder !== "newest";
+
+  const locationOptions = ["All", ...locations];
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#FFF7F5]">
@@ -165,7 +165,7 @@ const MenuPage = () => {
 
               {!loading && !error && (
                 <p className="text-sm font-medium text-[#786B72]">
-                  {filteredMenuItems.length} items found
+                  {menuItems.length} items found
                 </p>
               )}
             </div>
@@ -191,16 +191,16 @@ const MenuPage = () => {
 
                   <input
                     type="text"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Search pizza or restaurant..."
                     className="w-full bg-transparent px-3 py-3 text-sm text-[#292126] outline-none placeholder:text-[#A99AA1]"
                   />
 
-                  {searchTerm && (
+                  {searchInput && (
                     <button
                       type="button"
-                      onClick={() => setSearchTerm("")}
+                      onClick={() => setSearchInput("")}
                       className="text-[#786B72] hover:text-[#D70F64]"
                       aria-label="Clear search"
                     >
@@ -224,7 +224,7 @@ const MenuPage = () => {
                     onChange={(e) => setSelectedLocation(e.target.value)}
                     className="w-full bg-transparent px-2 py-3 text-sm text-[#292126] outline-none"
                   >
-                    {locations.map((location) => (
+                    {locationOptions.map((location) => (
                       <option key={location} value={location}>
                         {location === "All" ? "All Locations" : location}
                       </option>
@@ -248,13 +248,17 @@ const MenuPage = () => {
                   <select
                     id="price-sort"
                     value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value)}
+                    onChange={(e) =>
+                      setSortOrder(
+                        e.target.value as NonNullable<PublicMenuParams["sort"]>,
+                      )
+                    }
                     className="w-full bg-transparent px-2 py-3 text-sm text-[#292126] outline-none"
                   >
-                    <option value="oldest">First Posted</option>
                     <option value="newest">Recently Added</option>
-                    <option value="low-to-high">Price: Low to High</option>
-                    <option value="high-to-low">Price: High to Low</option>
+                    <option value="oldest">First Posted</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
                   </select>
                 </div>
               </div>
@@ -327,7 +331,7 @@ const MenuPage = () => {
               <p className="mt-2 text-sm text-red-500">{error}</p>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => setRetryKey((key) => key + 1)}
                 className="mt-5 rounded-lg bg-[#D70F64] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#B90B54]"
               >
                 Try Again
@@ -336,7 +340,7 @@ const MenuPage = () => {
           )}
 
           {/* Empty State */}
-          {!loading && !error && filteredMenuItems.length === 0 && (
+          {!loading && !error && menuItems.length === 0 && (
             <div className="mt-8 rounded-2xl border border-dashed border-[#F0DDE4] bg-white px-5 py-16 text-center">
               <Pizza size={42} className="mx-auto text-[#D70F64]" />
 
@@ -363,9 +367,9 @@ const MenuPage = () => {
           )}
 
           {/* Pizza Grid */}
-          {!loading && !error && filteredMenuItems.length > 0 && (
+          {!loading && !error && menuItems.length > 0 && (
             <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredMenuItems.map((item) => (
+              {menuItems.map((item) => (
                 <MenuCard key={item._id} item={item} />
               ))}
             </div>
@@ -375,5 +379,12 @@ const MenuPage = () => {
     </main>
   );
 };
+
+// useSearchParams production build e Suspense chara error dey
+const MenuPage = () => (
+  <Suspense fallback={null}>
+    <MenuContent />
+  </Suspense>
+);
 
 export default MenuPage;

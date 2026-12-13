@@ -9,6 +9,8 @@ import {
   MessageCircle,
 } from "lucide-react";
 
+import PremiumBadge from "@/components/shared/premium-badge";
+
 interface MenuCardProps {
   item: MenuItem;
 }
@@ -111,9 +113,12 @@ const MenuCard = ({ item }: MenuCardProps) => {
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#93858C]">
               Prepared by
             </p>
-            <p className="truncate text-sm font-bold text-[#292126]">
-              {item.vendorName}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="truncate text-sm font-bold text-[#292126]">
+                {item.vendorName}
+              </p>
+              {item.vendorIsPremium && <PremiumBadge className="shrink-0" />}
+            </div>
           </div>
         </div>
 

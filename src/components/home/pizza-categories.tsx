@@ -8,36 +8,42 @@ const categories = [
   {
     id: 1,
     name: "Classic Pizzas",
+    value: "Classic Pizzas",
     image:
       "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=600&q=85",
   },
   {
     id: 2,
     name: "Vegetarian Pizzas",
+    value: "Vegetarian Pizzas",
     image:
       "https://images.unsplash.com/photo-1511689914224-e8f9c8d6e4a3?auto=format&fit=crop&w=600&q=85",
   },
   {
     id: 3,
     name: "Meat Lovers",
+    value: "Meat Lovers",
     image:
       "https://images.unsplash.com/photo-1628840042765-356cda07504e?auto=format&fit=crop&w=600&q=85",
   },
   {
     id: 4,
     name: "Specialty & Gourmet",
+    value: "Specialty & Gourmet",
     image:
       "https://images.unsplash.com/photo-1604382355076-af4b0eb60143?auto=format&fit=crop&w=600&q=85",
   },
   {
     id: 5,
     name: "Sides & Appetizers",
+    value: "Sides & Appetizers",
     image:
       "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=85",
   },
   {
     id: 6,
     name: "Beverages & Desserts",
+    value: "Beverages & Desserts",
     image:
       "https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=600&q=85",
   },
@@ -49,7 +55,7 @@ const CategoryCard = ({
   category: (typeof categories)[number];
 }) => (
   <Link
-    href="/menu"
+    href={`/menu?category=${encodeURIComponent(category.value)}`}
     className="group block min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card transition-all duration-300 hover:border-primary/30 hover:shadow-md"
   >
     <div className="aspect-[4/3] overflow-hidden bg-secondary">

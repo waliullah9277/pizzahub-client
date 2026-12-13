@@ -20,10 +20,11 @@ export default function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   return (
-    <div className="min-h-screen bg-[#FFF7F5]">
-      <div className="flex min-h-screen">
+    <div className="bg-[#FFF7F5]">
+      <div className="flex min-h-[calc(100vh-76px)]">
         {/* Sidebar */}
-        <div className="hidden w-64 shrink-0 lg:block">
+        {/* Sticky below the 76px site navbar: stays fixed while the page scrolls */}
+        <div className="sticky top-[76px] hidden h-[calc(100vh-76px)] w-64 shrink-0 self-start lg:block">
           <DashboardSidebar role={role} />
         </div>
 

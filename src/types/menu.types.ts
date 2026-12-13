@@ -10,6 +10,7 @@ export interface MenuItem {
   images: string[];
   status: "pending" | "approved" | "rejected";
   availability: "active" | "inactive";
+  vendorIsPremium?: boolean;
   createdAt: string;
   updatedAt?: string;
   ratings?: {
@@ -25,4 +26,17 @@ export interface MenuItemsResponse {
   success: boolean;
   total: number;
   menuItems: MenuItem[];
+}
+
+export interface PublicMenuParams {
+  search?: string;
+  category?: string;
+  location?: string;
+  sort?: "newest" | "oldest" | "price_asc" | "price_desc";
+  limit?: number;
+  featured?: boolean;
+}
+
+export interface PublicMenuResponse extends MenuItemsResponse {
+  locations: string[];
 }
