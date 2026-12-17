@@ -1,17 +1,16 @@
 import "server-only";
 
 import dns from "node:dns";
-
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 // ========================================
-// MongoDB Connection (Development + Production)
+// MongoDB Connection
 // ========================================
 
 const globalForMongo = globalThis as typeof globalThis & {
@@ -37,6 +36,16 @@ if (!globalForMongo.mongoClient) {
 const db = client.db("pizzahub");
 
 // ========================================
+// MongoDB Diagnostic Logging
+// ========================================
+
+console.log("[MongoDB Diagnostic]", {
+  clientExists: Boolean(client),
+  database: "pizzahub",
+  environment: process.env.NODE_ENV,
+});
+
+// ========================================
 // Better Auth Configuration
 // ========================================
 
@@ -57,10 +66,7 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
   },
 
-  // ========================================
   // Password Validation
-  // ========================================
-
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-up/email") {
@@ -81,11 +87,7 @@ export const auth = betterAuth({
     }),
   },
 
-  // ========================================
   // Google Login
-  // Google-created accounts always get customer role
-  // ========================================
-
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID as string,
@@ -97,10 +99,7 @@ export const auth = betterAuth({
     },
   },
 
-  // ========================================
   // User Information
-  // ========================================
-
   user: {
     modelName: "users",
 
@@ -138,10 +137,7 @@ export const auth = betterAuth({
     },
   },
 
-  // ========================================
   // User Creation Validation
-  // ========================================
-
   databaseHooks: {
     user: {
       create: {
@@ -182,13 +178,8 @@ export const auth = betterAuth({
         },
       },
 
-      // ========================================
-      // User Update Validation
-      // ========================================
-
       update: {
         before: async (user) => {
-          // Prevent users from changing protected fields
           if (
             user.role !== undefined ||
             user.isBlocked !== undefined ||
@@ -198,7 +189,6 @@ export const auth = betterAuth({
             return false;
           }
 
-          // Validate business name
           if (user.businessName !== undefined) {
             const businessName = (user.businessName as string).trim();
 
@@ -220,10 +210,6 @@ export const auth = betterAuth({
             data: user,
           };
         },
-
-        // ========================================
-        // Sync Vendor Name With Menu Items
-        // ========================================
 
         after: async (user) => {
           const updated = user as {
@@ -249,9 +235,6 @@ export const auth = betterAuth({
     },
   },
 
-  // ========================================
   // JWT Plugin
-  // ========================================
-
   plugins: [jwt()],
 });
